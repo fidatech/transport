@@ -53,6 +53,7 @@ return [
     ['label' => 'Warehouses', 'icon' => 'warehouse', 'badge' => 'grns', 'children' => [
         ['label' => 'GRNs', 'route' => 'grns.index', 'active' => 'grns.*', 'can' => 'grn.view', 'badge' => 'grns'],
         ['label' => 'New GRN', 'route' => 'grns.create', 'can' => 'grn.manage'],
+        ['label' => 'Delivery Notes (DN)', 'route' => 'dns.index', 'active' => 'dns.*', 'can' => 'grn.view'],
         ['label' => 'Warehouse Stock', 'route' => 'stock.index', 'can' => 'warehouse.view'],
         ['label' => 'Warehouses', 'route' => 'warehouses.index', 'active' => 'warehouses.*', 'can' => 'warehouse.view'],
     ]],

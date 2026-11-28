@@ -108,10 +108,15 @@ body{margin:0;padding:18px;background:#eef0f3;color:#111827;font-size:13px;-webk
     <div class="paper-body">
         @yield('content')
 
+        {{-- a paper may name its own signatures (section "sign": the names, one <div> each) --}}
         <div class="paper-sign">
-            <div>{{ __('Prepared by') }}</div>
-            <div>{{ __('Checked by') }}</div>
-            <div>{{ __('Approved by') }}</div>
+            @hasSection('sign')
+                @yield('sign')
+            @else
+                <div>{{ __('Prepared by') }}</div>
+                <div>{{ __('Checked by') }}</div>
+                <div>{{ __('Approved by') }}</div>
+            @endif
         </div>
         <div class="paper-foot">
             <span>{{ __('Printed on :date by :user', ['date' => fmt_date(today_iso()), 'user' => auth()->user()->name]) }}</span>

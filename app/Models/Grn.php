@@ -66,6 +66,22 @@ class Grn extends Model
         return $this->hasMany(GrnDelivery::class)->orderBy('id');
     }
 
+    /** The DNs that stand (not cancelled). */
+    public function activeDeliveries(): HasMany
+    {
+        return $this->hasMany(GrnDelivery::class)->whereNull('cancelled_at')->orderBy('id');
+    }
+
+    /** Where the GRN is on its way: 1 issued by the office, 2 goods going out on DNs, 3 closed. */
+    public function step(): int
+    {
+        return match ($this->status) {
+            'issued' => 1,
+            'partial', 'delivered' => 2,
+            default => 3,
+        };
+    }
+
     public function isOpen(): bool
     {
         return in_array($this->status, ['issued', 'partial'], true);

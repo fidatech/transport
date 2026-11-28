@@ -24,7 +24,9 @@ use Illuminate\Support\Facades\DB;
  *   1. The office issues a GRN to a customer: which goods, how many cartons, and the warehouse
  *      rent (paid at the office, or written on the customer's account).
  *   2. The warehouse manager hands the goods over against the GRN: all at once, or carton by
- *      carton on several days.
+ *      carton on several days. Every hand-over is a DN (delivery note, DN-000001) that the
+ *      receiver signs and the driver carries. A DN made by mistake is cancelled; its cartons go
+ *      back on the GRN.
  *   3. What is not taken stays in the warehouse. The office closes the GRN when it is done;
  *      the cartons not taken are free again for a later GRN.
  */
@@ -86,7 +88,7 @@ class Releases
     }
 
     /** @param  array<int, int>  $cartons  grn line id => cartons handed over now */
-    public static function deliver(Grn $grn, array $cartons, string $date, ?string $receivedBy = null, ?string $vehicle = null, ?string $note = null): GrnDelivery
+    public static function deliver(Grn $grn, array $cartons, string $date, ?string $receivedBy = null, ?string $vehicle = null, ?string $note = null, array $more = []): GrnDelivery
     {
         if (! $grn->isOpen()) {
             throw new UserError(__('This GRN is not open.'));
@@ -99,9 +101,13 @@ class Releases
             throw new UserError(__('Write how many cartons are handed over.'));
         }
 
-        return DB::transaction(function () use ($grn, $cartons, $date, $receivedBy, $vehicle, $note) {
+        return DB::transaction(function () use ($grn, $cartons, $date, $receivedBy, $vehicle, $note, $more) {
             $lines = $grn->lines()->with('item')->lockForUpdate()->get()->keyBy('id');
-            $delivery = GrnDelivery::create(['grn_id' => $grn->id, 'date' => $date, 'received_by' => $receivedBy, 'vehicle' => $vehicle, 'note' => $note, 'delivered_by' => auth()->id()]);
+            $delivery = GrnDelivery::create([
+                'grn_id' => $grn->id, 'number' => Sequence::next('DN'), 'date' => $date, 'received_by' => $receivedBy, 'vehicle' => $vehicle, 'note' => $note,
+                'receiver_phone' => $more['receiver_phone'] ?? null, 'driver_name' => $more['driver_name'] ?? null, 'driver_phone' => $more['driver_phone'] ?? null,
+                'delivered_by' => auth()->id(),
+            ]);
             foreach ($cartons as $lineId => $count) {
                 $line = $lines[$lineId] ?? null;
                 if (! $line) {
@@ -114,12 +120,45 @@ class Releases
                 $line->increment('delivered', $count);
                 $line->item->increment('cartons_delivered', $count);
             }
-            $left = $grn->lines()->get()->sum(fn ($l) => $l->remaining());
-            $grn->update(['status' => $left > 0 ? 'partial' : 'delivered']);
-            audit('delivered', $grn, $grn->number.' '.array_sum($cartons).' cartons');
+            self::restatus($grn);
+            audit('delivered', $grn, $grn->number.' '.$delivery->number.' '.array_sum($cartons).' cartons');
 
             return $delivery;
         });
+    }
+
+    /** A DN made by mistake: its cartons go back on the GRN and into the warehouse stock. */
+    public static function cancelDelivery(GrnDelivery $delivery, ?string $reason = null): void
+    {
+        $grn = $delivery->grn;
+        if ($delivery->isCancelled()) {
+            return;
+        }
+        if (! $grn->isOpen() && $grn->status !== 'delivered') {
+            throw new UserError(__('The GRN of this DN is closed. Its DNs cannot be cancelled.'));
+        }
+        if (! self::mayDeliver(auth()->user(), $grn->warehouse)) {
+            throw new UserError(__('Only the manager of :warehouse hands these goods over.', ['warehouse' => $grn->warehouse->name]));
+        }
+
+        DB::transaction(function () use ($delivery, $grn, $reason) {
+            foreach ($delivery->lines()->with('line.item')->get() as $row) {
+                $row->line->decrement('delivered', $row->cartons);
+                $row->line->item->decrement('cartons_delivered', $row->cartons);
+            }
+            $delivery->update(['cancelled_at' => now(), 'cancel_reason' => $reason]);
+            self::restatus($grn);
+            audit('cancelled', $delivery, $delivery->label().' '.$grn->number);
+        });
+    }
+
+    /** Issued (nothing out yet), partly delivered, or delivered (nothing left). */
+    private static function restatus(Grn $grn): void
+    {
+        $lines = $grn->lines()->get();
+        $out = (int) $lines->sum('delivered');
+        $left = $lines->sum(fn ($l) => $l->remaining());
+        $grn->update(['status' => $out === 0 ? 'issued' : ($left > 0 ? 'partial' : 'delivered')]);
     }
 
     /** The office confirms the GRN is done; cartons not taken stay in the warehouse, free for a later GRN. */
@@ -135,7 +174,7 @@ class Releases
     /** A GRN nothing was handed over on can be cancelled; its rent is taken back. */
     public static function cancel(Grn $grn, ?string $reason = null): void
     {
-        if ($grn->deliveries()->exists()) {
+        if ($grn->activeDeliveries()->exists()) {
             throw new UserError(__('Goods were already handed over on this GRN. Close it instead.'));
         }
         if ($grn->status === 'cancelled') {

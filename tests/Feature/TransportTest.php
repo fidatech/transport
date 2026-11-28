@@ -173,6 +173,20 @@ class TransportTest extends TestCase
         $this->assertSame('delivered', $grn->fresh()->status);
         $this->assertSame(60, $shoes->fresh()->cartons_delivered);
         $this->assertSame(40, $shoes->fresh()->inStock());
+        // every hand-over is a DN with its own number and paper
+        $dns = \App\Models\GrnDelivery::orderBy('id')->get();
+        $this->assertSame(['DN-000001', 'DN-000002'], $dns->pluck('number')->all());
+        $this->get('/delivery-notes')->assertOk()->assertSee('DN-000002');
+        $this->get('/delivery-notes/'.$dns[1]->id)->assertOk()->assertSee('Delivery Note')->assertSee($grn->number);
+        // a DN made by mistake is cancelled: its cartons go back on the GRN, and are handed over again on a new DN
+        $this->delete('/delivery-notes/'.$dns[1]->id, ['reason' => 'wrong vehicle'])->assertSessionMissing('danger');
+        $this->assertSame('partial', $grn->fresh()->status);
+        $this->assertSame(25, $shoes->fresh()->cartons_delivered);
+        $this->post('/grns/'.$grn->id.'/deliveries', ['date' => today_iso(), 'cartons' => [$line->id => 35], 'vehicle' => 'KBL 4521', 'driver_name' => 'Karim'])->assertSessionMissing('danger')->assertSessionHas('new_dn');
+        $this->assertSame('DN-000003', \App\Models\GrnDelivery::latest('id')->value('number'));
+        $this->assertSame('delivered', $grn->fresh()->status);
+        $this->assertSame(60, $shoes->fresh()->cartons_delivered);
+        $this->get('/grns/'.$grn->id)->assertOk()->assertSee('DN-000003')->assertSee('Karim');
         // the manager of another warehouse sees nothing of this one
         $other = User::factory()->create();
         $other->assignRole('Warehouse Manager');
@@ -246,7 +260,7 @@ class TransportTest extends TestCase
     {
         foreach (['/', '/containers', '/containers/create', '/tracking', '/container-costs', '/container-costs/create', '/customers', '/customers/create', '/agents', '/agents/create',
             '/vouchers/receipt', '/vouchers/receipt/create', '/vouchers/payment', '/vouchers/payment/create', '/opening-balances', '/opening-balances/create',
-            '/warehouses', '/warehouses/create', '/stock', '/grns', '/grns/create', '/journal', '/accounts', '/accounts/create', '/chart-of-accounts', '/treasury',
+            '/warehouses', '/warehouses/create', '/stock', '/grns', '/grns/create', '/delivery-notes', '/journal', '/accounts', '/accounts/create', '/chart-of-accounts', '/treasury',
             '/expense-categories', '/expenses', '/expenses/create', '/liabilities', '/assets', '/depreciation', '/reports', '/reports/trial-balance',
             '/shareholders', '/capital', '/funding', '/distributions', '/designations', '/employees', '/attendance', '/leaves', '/payroll', '/payslips',
             '/ports', '/ports/create', '/routes', '/routes/create', '/parties', '/parties/create', '/currencies', '/branches', '/users', '/roles', '/permissions',

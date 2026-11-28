@@ -26,9 +26,10 @@
 </table>
 @if ($grn->notes)<p class="small">{{ $grn->notes }}</p>@endif
 <p class="small text-muted">{{ __('The warehouse manager hands over the goods written above, and no more. Goods not taken stay in the warehouse until the office closes this GRN.') }}</p>
-<div class="d-flex justify-content-between mt-5 small">
-    <span>{{ __('Issued by (office)') }}: ____________</span>
-    <span>{{ __('Warehouse manager') }}: ____________</span>
-    <span>{{ __('Received by (customer)') }}: ____________</span>
-</div>
+@endsection
+
+@section('sign')
+    <div>{{ __('Issued by (office)') }}</div>
+    <div>{{ __('Warehouse manager') }}</div>
+    <div>{{ __('Received by (customer)') }}</div>
 @endsection

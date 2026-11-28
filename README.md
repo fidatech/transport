@@ -27,9 +27,14 @@ The 2019 system is kept on the branch `legacy-2019`.
 - **Money in and out**: receipts (credit on the account of who paid) and payments (debit on the account
   of who was paid) with customers, agents and employees; the money can be in one currency and written on
   the account in another, at the two rates. Printable vouchers; opening balances from the old books.
-- **Warehouses and GRNs**: unloading puts the goods into a warehouse; the office issues a GRN with the
-  warehouse rent (paid at the office or written on the customer's account); the warehouse manager hands the
-  goods over all at once or carton by carton; what is not taken stays until the office closes the GRN.
+- **Warehouses, GRNs and DNs**: unloading puts the goods into a warehouse. Goods leave in three steps:
+  1. **GRN** (goods release note), by the office: which goods and how many cartons the customer may take,
+     and the warehouse rent (paid at the office or written on the customer's account).
+  2. **DN** (delivery note), by the warehouse manager: every hand-over against the GRN is a DN with its own
+     number (DN-000001), the receiver, vehicle and driver. All cartons at once (one DN) or some today and the
+     rest later (several DNs). The DN is printed, signed by the receiver and carried by the driver. A DN made
+     by mistake is cancelled and its cartons go back on the GRN.
+  3. **Close**, by the office: cartons not taken stay in the warehouse, free for a later GRN.
 - **Reports**: profit and loss of every container, balance sheet, income statement, customer and agent
   balances and statements, expenses, container status, GRNs, warehouse stock, trial balance, roznamcha,
   treasury, payroll. Every list downloads to Excel or PDF.
@@ -76,6 +81,18 @@ After every update of the system:
 php artisan migrate            # the central database
 php artisan tenants:migrate    # the database of every company
 ```
+
+## Sample data for a demo
+
+```
+php artisan demo:fill acme
+```
+
+fills a company that has no containers yet with eight customers, six agents in China, Dubai, Turkey, Iran
+and at Torkham, two warehouses with their managers, and ten containers on every step of the way (loading,
+sealed, shipped, in transit and late, at the border, in customs, arrived, unloaded, completed) with their
+goods, costs, receipts, agent payments, GRNs and DNs, staff, salaries and office expenses over the last three
+months. On the server: Actions > deploy > Run workflow, action `deploy`, demo = the company's short name.
 
 ## Tests
 

@@ -30,11 +30,11 @@ class GrnController extends Controller
     public function index(Request $request): View
     {
         abort_unless($this->allowed($request), 403);
-        $f = $request->validate(['status' => ['nullable', Rule::in(array_merge(array_keys(Grn::STATUSES), ['open']))], 'warehouse' => ['nullable', 'integer'], 'q' => ['nullable', 'string', 'max:60']]);
+        $f = $request->validate(['status' => ['nullable', Rule::in(array_merge(array_keys(Grn::STATUSES), ['open', 'all']))], 'warehouse' => ['nullable', 'integer'], 'q' => ['nullable', 'string', 'max:60']]);
         $warehouses = Warehouse::visibleTo($request->user())->orderBy('name')->get();
         $status = $f['status'] ?? 'open';
 
-        $rows = Grn::with(['customer', 'warehouse', 'lines', 'issuer'])
+        $rows = Grn::with(['customer', 'warehouse', 'lines', 'issuer'])->withCount('activeDeliveries')
             ->whereIn('warehouse_id', $warehouses->pluck('id'))
             ->when($status === 'open', fn ($q) => $q->whereIn('status', ['issued', 'partial']), fn ($q) => $q->when($status !== 'all', fn ($w) => $w->where('status', $status)))
             ->when($f['warehouse'] ?? null, fn ($q, $id) => $q->where('warehouse_id', $id))
@@ -106,7 +106,8 @@ class GrnController extends Controller
             'grn' => $grn,
             'mayDeliver' => $grn->isOpen() && Releases::mayDeliver($request->user(), $grn->warehouse),
             'mayClose' => $request->user()->can('grn.manage') && in_array($grn->status, ['issued', 'partial', 'delivered'], true),
-            'mayCancel' => $request->user()->can('grn.manage') && $grn->isOpen() && $grn->deliveries->isEmpty(),
+            'mayCancel' => $request->user()->can('grn.manage') && $grn->isOpen() && $grn->deliveries->every(fn ($d) => $d->isCancelled()),
+            'mayCancelDn' => in_array($grn->status, ['partial', 'delivered'], true) && Releases::mayDeliver($request->user(), $grn->warehouse),
         ]);
     }
 
@@ -121,11 +122,12 @@ class GrnController extends Controller
     {
         abort_unless($this->allowed($request), 403);
         $data = $request->validate(['cartons' => ['required', 'array'], 'cartons.*' => ['nullable', 'integer', 'min:0'], 'date' => ['required', 'date'],
-            'received_by' => ['nullable', 'string', 'max:150'], 'vehicle' => ['nullable', 'string', 'max:60'], 'note' => ['nullable', 'string', 'max:500']]);
+            'received_by' => ['nullable', 'string', 'max:150'], 'receiver_phone' => ['nullable', 'string', 'max:50'], 'vehicle' => ['nullable', 'string', 'max:60'],
+            'driver_name' => ['nullable', 'string', 'max:120'], 'driver_phone' => ['nullable', 'string', 'max:50'], 'note' => ['nullable', 'string', 'max:500']]);
         $grn = $this->find($request);
-        Releases::deliver($grn, $data['cartons'], $data['date'], $data['received_by'] ?? null, $data['vehicle'] ?? null, $data['note'] ?? null);
+        $dn = Releases::deliver($grn, $data['cartons'], $data['date'], $data['received_by'] ?? null, $data['vehicle'] ?? null, $data['note'] ?? null, $data);
 
-        return back()->with('success', __('Hand-over saved.'));
+        return redirect()->route('grns.show', ['id' => $grn->id])->with('success', __('Delivery note :number made. Print it for the receiver to sign.', ['number' => $dn->number]))->with('new_dn', $dn->id);
     }
 
     public function close(Request $request): RedirectResponse
@@ -148,7 +150,7 @@ class GrnController extends Controller
 
     private function find(Request $request): Grn
     {
-        return Grn::with(['customer', 'warehouse.manager', 'lines.item.container', 'deliveries.lines', 'deliveries.deliverer', 'issuer', 'closer', 'rentCurrency', 'rentAccount', 'branch'])
+        return Grn::with(['customer', 'warehouse.manager', 'lines.item.container', 'deliveries.lines.line.item', 'deliveries.deliverer', 'issuer', 'closer', 'rentCurrency', 'rentAccount', 'branch'])
             ->whereIn('warehouse_id', Warehouse::visibleTo($request->user())->pluck('id'))->findOrFail($request->route('id'));
     }
 }

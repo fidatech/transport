@@ -36,6 +36,10 @@ on:
         type: choice
         options: [check, deploy]
         default: check
+      demo:
+        description: optional, with deploy - fill this company (its short name, like demo) with sample data to show a client; a company that already has containers is left as it is
+        type: string
+        default: ''
 
 concurrency:
   group: deploy-fida
@@ -53,6 +57,7 @@ jobs:
       SSH_PORT: ${{ secrets.SSH_PORT || secrets.CPANEL_SSH_PORT }}
       WANTED_PATH: ${{ secrets.TRANSPORT_DEPLOY_PATH }}
       WANTED_PHP: ${{ secrets.CPANEL_PHP }}
+      DEMO_SLUG: ${{ github.event_name == 'workflow_dispatch' && inputs.demo || '' }}
       WANTED_ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || (startsWith(github.ref_name, 'deploy-') && 'deploy' || (startsWith(github.ref_name, 'check-') && 'check' || 'file')) }}
 
     steps:
@@ -273,7 +278,8 @@ jobs:
       - name: Migrate and switch on
         if: env.ACTION == 'deploy'
         run: |
-          ssh server "PHP='$REMOTE_PHP' FOLDER='$REMOTE_PATH' bash -s" <<'SH'
+          case "$DEMO_SLUG" in '') ;; *[!a-z0-9-]*) echo "::error::The demo company is its short name: small letters, digits and -"; exit 1 ;; esac
+          ssh server "PHP='$REMOTE_PHP' FOLDER='$REMOTE_PATH' DEMO='$DEMO_SLUG' bash -s" <<'SH'
           set -e
           cd "$FOLDER"
           mkdir -p storage/app/private storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
@@ -284,6 +290,7 @@ jobs:
           if grep -q '^APP_KEY=$' .env; then "$PHP" artisan key:generate --force; fi
           "$PHP" artisan migrate --force
           "$PHP" artisan tenants:migrate
+          if [ -n "$DEMO" ]; then "$PHP" artisan demo:fill "$DEMO"; fi
           [ -e public/storage ] || "$PHP" artisan storage:link || true
           "$PHP" artisan config:cache
           "$PHP" artisan route:clear

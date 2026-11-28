@@ -36,6 +36,7 @@ use App\Http\Controllers\Transport\ContainerController;
 use App\Http\Controllers\Transport\ContainerCostController;
 use App\Http\Controllers\Transport\ContainerItemController;
 use App\Http\Controllers\Transport\CustomerController;
+use App\Http\Controllers\Transport\DeliveryNoteController;
 use App\Http\Controllers\Transport\GrnController;
 use App\Http\Controllers\Transport\OpeningBalanceController;
 use App\Http\Controllers\Transport\PartyController;
@@ -305,6 +306,9 @@ Route::middleware('tenant')->group(function () use ($crud, $paper) {
         Route::post('grns/{id}/deliveries', [GrnController::class, 'deliver'])->name('grns.deliver')->whereNumber('id');
         Route::post('grns/{id}/close', [GrnController::class, 'close'])->name('grns.close')->whereNumber('id');
         Route::delete('grns/{id}', [GrnController::class, 'destroy'])->name('grns.destroy')->whereNumber('id');
+        Route::get('delivery-notes', [DeliveryNoteController::class, 'index'])->name('dns.index');
+        Route::get('delivery-notes/{id}', [DeliveryNoteController::class, 'show'])->name('dns.show')->whereNumber('id');
+        Route::delete('delivery-notes/{id}', [DeliveryNoteController::class, 'destroy'])->name('dns.destroy')->whereNumber('id');
 
         // accounting
         Route::get('journal', [JournalController::class, 'index'])->name('journal.index');
