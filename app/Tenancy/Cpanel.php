@@ -62,7 +62,12 @@ class Cpanel
             return true;
         }
         try {
-            $this->call('SubDomain', 'addsubdomain', ['domain' => substr($domain, 0, -strlen('.'.$base)), 'rootdomain' => $base, 'dir' => (string) config('tenancy.cpanel.docroot')]);
+            // cPanel takes a subdomain of a domain of the account: acme.transport under kabulcomplex.com
+            $root = (string) (config('tenancy.cpanel.root_domain') ?: $base);
+            if (! str_ends_with($domain, '.'.$root)) {
+                return false;
+            }
+            $this->call('SubDomain', 'addsubdomain', ['domain' => substr($domain, 0, -strlen('.'.$root)), 'rootdomain' => $root, 'dir' => (string) config('tenancy.cpanel.docroot')]);
         } catch (RuntimeException $e) {
             if (! str_contains(strtolower($e->getMessage()), 'already exists')) {
                 throw $e;
