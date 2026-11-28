@@ -1,0 +1,276 @@
+@extends('layouts.base')
+@section('styles')
+    <link rel="stylesheet" href="{{ asset('assets/plugin/datatables/responsive.dataTables.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/plugin/datatables/dataTables.bootstrap5.min.css') }}">
+@stop
+@section('body')
+
+    <div class="body d-flex py-lg-3 py-md-2">
+        <div class="container-xxl">
+            <div class="row g-3 mb-3 row-deck">
+                <div class="col-xl-12">
+                    <div class="card">
+                        <div class="card-header py-3 d-flex flex-wrap justify-content-between align-items-center bg-transparent border-bottom-0">
+                            <h6 class="mb-0 fw-bold">Total Extra Rent</h6>
+                        </div>
+                        <div class="card-body">
+                        <span class="h3 d-block mb-2">
+                            {{ $currency_id->currency->symbol }}@if ($total_expense != null)
+                                {{ number_format($total_expense->total, 2) }}
+                            @else
+                                0.00
+                            @endif
+                        </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row align-items-center">
+                <div class="border-0 mb-4">
+                    <div class="card-header py-3 no-bg bg-transparent d-flex align-items-center px-0 justify-content-between border-bottom flex-wrap">
+                        <h3 class="h4 mb-0">Extra Rent</h3>
+                        <div class="col-auto d-flex w-sm-100 mt-2 mt-sm-0">
+                            <a href="{{ url('load-container', $container) }}" class="btn btn-info border lift mt-1"><i class="icofont-arrow-left me-2 fs-6"></i>Go Back!</a>
+                            <button type="button" class="btn btn-secondary border lift mt-1" data-bs-toggle="modal" data-bs-target="#addexpense"><i class="icofont-plus-circle me-2 fs-6"></i>Add Rent</button>
+                            <!-- Add Expense -->
+                            <div class="modal fade" id="addexpense" tabindex="-1"  aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered modal-l modal-dialog-scrollable">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title  fw-bold" id="createprojectlLabel"> Add Rent</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <form action="{{ route('extra.store') }}" method="post" id="expense">
+                                            @method('POST')
+                                            @csrf
+                                            <div class="modal-body">
+                                                <div class="row g-3">
+                                                    <div class="col-12">
+                                                        <div class="form-floating">
+                                                            <input type="hidden" name="container_id" class="form-control" value="{{ $container->id }}">
+                                                            <input type="text" readonly class="form-control" value="{{ $container->container_number }}">
+                                                            <label >Container Number</label>
+                                                        </div>
+                                                    </div>
+
+
+                                                    <div class="col-12">
+                                                        <div class="form-floating">
+                                                            <input type="text" name="description" class="form-control" placeholder="Type Description">
+                                                            <label >Description</label>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="col-12">
+                                                        <div class="form-floating">
+                                                            <input type="number" step="any" name="expense_amount" class="form-control" placeholder="Type Expense Amount" required="">
+                                                            <label >Rent Amount</label>
+                                                        </div>
+                                                    </div>
+                                                    <input type="hidden" name="currency_id" value="{{ $currency_id->currency_id }}">
+
+                                                    <div class="col-12">
+                                                        <div class="form-floating">
+                                                            <input type="number" step="any" name="exchange_rate" class="form-control" onkeyup="calc()" placeholder="Type Exchange Rate" required="">
+                                                            <label >Exchange Rate (*)</label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-12">
+                                                        <div class="form-floating">
+                                                            <input type="hidden" step="any" name="container_code" class="form-control" value="{{ $container }}">
+                                                            <input type="number" step="any" name="amount" class="form-control amount" readonly>
+                                                            <label >Amount Converted to USD</label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                                <button type="submit" id="submit" class="btn btn-primary">Create</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="body d-flex">
+        <div class="container-xxl">
+            <div class="row clearfix g-3">
+                <div class="col-sm-12">
+                    <div class="card border-dark mb-3">
+                        <div class="card-body">
+                            <table id="myProjectTable" class="table table-hover align-middle mb-0 expense" style="width:100%">
+                                <thead>
+                                <tr>
+                                    <th>Description</th>
+                                    <th>Rent Amount</th>
+                                    <th>Exchange Rate (*)</th>
+                                    <th>Amount in USD</th>
+                                    <th>Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                @foreach ($expenses as $expense)
+                                    <tr>
+                                        <td>{{ $expense->description }}</td>
+                                        <td>{{ $expense->expense_amount }}</td>
+                                        <td>{{ $expense->exchange_rate }}</td>
+                                        <td>$ {{ $expense->amount }}</td>
+                                        <td>{{ $expense->created_at }}</td>
+                                        <td>
+                                            <div class="btn-group" role="group" aria-label="Basic outlined example">
+                                                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editExpense{{ $expense->id }}"><i class="icofont-ui-edit text-primary"></i></button>
+                                            </div>
+                                            <div class="btn-group" role="group" aria-label="Basic outlined example">
+                                                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#deleteExpense{{ $expense->id }}"><i class="icofont-ui-delete text-danger"></i></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+
+                                    {{-- Edit Expense --}}
+                                    <div class="modal fade" id="editExpense{{ $expense->id }}" tabindex="-1"  aria-hidden="true">
+                                        <div class="modal-dialog modal-dialog-centered modal-l modal-dialog-scrollable">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title  fw-bold" id="createprojectlLabel"> Edit Expense</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                </div>
+                                                <form action="{{ route('extra.update', $expense->id) }}" method="post" id="expense">
+                                                    @method('PUT')
+                                                    @csrf
+                                                    <div class="modal-body">
+                                                        <div class="row g-3">
+                                                            <div class="col-12">
+                                                                <div class="form-floating">
+                                                                    <input type="text" readonly name="container_id" class="form-control" value="{{ $container }}">
+                                                                    <label >Container Code</label>
+                                                                </div>
+                                                            </div>
+
+
+                                                            <div class="col-12">
+                                                                <div class="form-floating">
+                                                                    <input type="text" value="{{ $expense->description }}" name="description" class="form-control" placeholder="Type Description">
+                                                                    <label >Description</label>
+                                                                </div>
+                                                            </div>
+
+                                                            <div class="col-12">
+                                                                <div class="form-floating">
+                                                                    <input type="number" step="any" name="expense_amount" id="expense_amount{{$expense->id}}" value="{{ $expense->expense_amount }}" class="form-control" placeholder="Type Expense Amount" required="">
+                                                                    <label >Rent Amount</label>
+                                                                </div>
+                                                            </div>
+                                                            <input type="hidden" name="currency_id" value="{{ $currency_id->currency_id }}">
+
+                                                            <div class="col-12">
+                                                                <div class="form-floating">
+                                                                    <input type="number" value="{{ $expense->exchange_rate }}" step="any" name="exchange_rate" id="exchange_rate{{$expense->id}}" class="form-control" onkeyup="calc_edit({{ $expense->id }})" placeholder="Type Exchange Rate" required="">
+                                                                    <label >Exchange Rate (*)</label>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-12">
+                                                                <div class="form-floating">
+                                                                    <input type="hidden" step="any" name="container_code" class="form-control" value="{{ $container }}">
+                                                                    <input type="number" step="any" name="amount" value="{{ $expense->amount }}" id="amount{{$expense->id}}" class="form-control amount" readonly>
+                                                                    <label >Amount Converted to USD</label>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                                        <button type="submit" id="submit" class="btn btn-primary">Update</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Delete Expense -->
+                                    <div class="modal fade" id="deleteExpense{{ $expense->id }}" tabindex="-1"  aria-hidden="true">
+                                        <div class="modal-dialog modal-dialog-centered modal-md modal-dialog-scrollable">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title  fw-bold" id="deleteExpenseLabel"> Delete Expense Permanently?</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                </div>
+                                                <div class="modal-body justify-content-center flex-column d-flex">
+                                                    <i class="icofont-ui-delete text-danger display-2 text-center mt-2"></i>
+                                                    <p class="mt-4 fs-5 text-center">You can only delete this Expense Permanently</p>
+                                                </div>
+                                                <form action="{{ route('other.destroy', $expense->id) }}" method="post">
+                                                    @method('DELETE')
+                                                    @csrf
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                        <button type="submit" class="btn btn-danger color-fff">Delete</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div><!-- Row End -->
+        </div>
+    </div>
+    <script>
+        $(document).ready(function () {
+            $("#expense").submit(function () {
+                $("#submit").attr("disabled", true);
+                return true;
+            });
+        });
+
+        function calc(){
+            var expense_amount = jQuery("#expense input[name=expense_amount]").val();
+            var exchange = jQuery("#expense input[name=exchange_rate]").val();
+            var converted = parseFloat(expense_amount) / parseFloat(exchange);
+            $('.amount').val(converted.toFixed(2));
+        }
+        function calc_edit(id){
+            var frieght = $('#expense_amount'+id).val();
+            var exchange = $('#exchange_rate'+id).val();
+            var converted = parseFloat(frieght) / parseFloat(exchange);
+            $('#amount'+id).val(converted.toFixed(2));
+        }
+    </script>
+
+@endsection
+@section('script')
+    <script src="{{ asset('assets/bundles/dataTables.bundle.js') }}"></script>
+    <script>
+        // project data table
+        $(document).ready(function() {
+            $('#myProjectTable')
+                .addClass( 'nowrap' )
+                .dataTable( {
+                    responsive: true,
+                    columnDefs: [
+                        { targets: [-1, -3], className: 'dt-body-right' }
+                    ]
+                });
+            $('.deleterow').on('click',function(){
+                var tablename = $(this).closest('table').DataTable();
+                tablename
+                    .row( $(this)
+                        .parents('tr') )
+                    .remove()
+                    .draw();
+
+            } );
+        });
+    </script>
+@endsection
