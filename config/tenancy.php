@@ -23,7 +23,7 @@ return [
         // every name under the base domain already reaches the system with a valid certificate
         // (a "*" subdomain with a wildcard certificate): no subdomain is made for a new company
         'wildcard' => (bool) env('CPANEL_WILDCARD', false),
-        // the domain of the cPanel account the base domain sits under (kabulcomplex.com for transport.kabulcomplex.com)
+        // the domain of the cPanel account the base domain sits under (fida.af for transport.fida.af)
         'root_domain' => env('CPANEL_ROOT_DOMAIN'),
     ],
     'reserved_slugs' => ['admin', 'www', 'api', 'app', 'mail', 'dab', 'central', 'webmail', 'cpanel', 'ftp', 'autodiscover', 'cpcalendars', 'cpcontacts', 'webdisk'],

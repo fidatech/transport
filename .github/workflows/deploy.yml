@@ -1,34 +1,34 @@
 name: deploy
 
-# Puts Fida Transport on the server of kabulcomplex.com over SSH. Made for a cPanel account, works on a plain
+# Puts Fida Transport on the server of fida.af over SSH. Made for a cPanel account, works on a plain
 # server too.
 #
-# The system lives ONLY on transport.kabulcomplex.com, and each company under it (acme.transport.kabulcomplex.com).
-# kabulcomplex.com itself, its website folder and its other subdomains are never touched: the deploy refuses
+# The system lives ONLY on transport.fida.af, and each company under it (acme.transport.fida.af).
+# fida.af itself, its website folder and its other subdomains are never touched: the deploy refuses
 # to run on the bare domain, never moves a website folder that belongs to something else, and makes no
 # wildcard subdomain.
 #
 #   "Run workflow" on GitHub (Actions > deploy): check (looks at the server, changes nothing) or deploy
 #   a tag "check-<anything>" or "deploy-<anything>": the same
-#   the file .github/deploy-kabulcomplex changed on main: its first word, check or deploy
+#   the file .github/deploy-fida changed on main: its first word, check or deploy
 #
-# Secrets of the repository (Settings > Secrets and variables > Actions). They are encrypted and never shown,
-# not in logs either, even though the repository is public:
-#   KABUL_SSH_HOST      server address: kabulcomplex.com or its IP
-#   KABUL_SSH_USER      SSH user (on cPanel: the cPanel user name)
-#   KABUL_SSH_KEY       private key of a key pair made only for deploying (the public half is in ~/.ssh/authorized_keys)
-#   KABUL_SSH_PORT      optional, 22 when empty
-#   KABUL_DEPLOY_PATH   optional: folder of the system on the server; ~/fida-transport when empty
-#   KABUL_ENV_FILE      optional: the whole .env of the server, written only when the server has none yet.
-#                       Not needed on cPanel: the first deploy makes the database, its user and the .env itself.
-#   KABUL_PHP           optional: the PHP command of the server, when the one found by itself is not the right one
+# Secrets of the repository (Settings > Secrets and variables > Actions), the same names as the zirak deploy.
+# They are encrypted and never shown, not in logs either, even though the repository is public:
+#   SSH_HOST            server address (or CPANEL_SSH_HOST)
+#   SSH_USER            cPanel user name (or CPANEL_SSH_USER)
+#   SSH_PRIVATE_KEY     private key whose public half is authorized in cPanel > SSH Access (or CPANEL_SSH_KEY)
+#   SSH_PORT            optional, 22 when empty (or CPANEL_SSH_PORT)
+#   SSH_KNOWN_HOSTS     optional: the host key line of the server, so the deploy knows it talks to the real one
+#   TRANSPORT_DEPLOY_PATH optional: folder of the system on the server; ~/fida-transport when empty
+#   TRANSPORT_ENV_FILE  optional: the whole .env, only for a server without cPanel
+#   CPANEL_PHP          optional: the PHP command of the server, when the one found by itself is not the right one
 
 on:
   push:
     tags: ['deploy-*', 'check-*']
-    # or: change the file .github/deploy-kabulcomplex on main; its first word is "check" or "deploy"
+    # or: change the file .github/deploy-fida on main; its first word is "check" or "deploy"
     branches: [main]
-    paths: ['.github/deploy-kabulcomplex']
+    paths: ['.github/deploy-fida']
   workflow_dispatch:
     inputs:
       action:
@@ -38,7 +38,7 @@ on:
         default: check
 
 concurrency:
-  group: deploy-kabulcomplex
+  group: deploy-fida
   cancel-in-progress: false
 
 jobs:
@@ -46,13 +46,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      DOMAIN: transport.kabulcomplex.com
-      ROOT_DOMAIN: kabulcomplex.com
-      SSH_HOST: ${{ secrets.KABUL_SSH_HOST }}
-      SSH_USER: ${{ secrets.KABUL_SSH_USER }}
-      SSH_PORT: ${{ secrets.KABUL_SSH_PORT }}
-      WANTED_PATH: ${{ secrets.KABUL_DEPLOY_PATH }}
-      WANTED_PHP: ${{ secrets.KABUL_PHP }}
+      DOMAIN: transport.fida.af
+      ROOT_DOMAIN: fida.af
+      SSH_HOST: ${{ secrets.SSH_HOST || secrets.CPANEL_SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER || secrets.CPANEL_SSH_USER }}
+      SSH_PORT: ${{ secrets.SSH_PORT || secrets.CPANEL_SSH_PORT }}
+      WANTED_PATH: ${{ secrets.TRANSPORT_DEPLOY_PATH }}
+      WANTED_PHP: ${{ secrets.CPANEL_PHP }}
       WANTED_ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || (startsWith(github.ref_name, 'deploy-') && 'deploy' || (startsWith(github.ref_name, 'check-') && 'check' || 'file')) }}
 
     steps:
@@ -60,20 +60,21 @@ jobs:
 
       - name: Open the SSH connection
         env:
-          SSH_KEY: ${{ secrets.KABUL_SSH_KEY }}
+          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY || secrets.CPANEL_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
           ACTION="$WANTED_ACTION"
-          if [ "$ACTION" = file ]; then ACTION=$(awk 'NR==1 {print $1}' .github/deploy-kabulcomplex); fi
-          case "$ACTION" in check|deploy) ;; *) echo "::error::The file .github/deploy-kabulcomplex must start with the word check or deploy."; exit 1 ;; esac
+          if [ "$ACTION" = file ]; then ACTION=$(awk 'NR==1 {print $1}' .github/deploy-fida); fi
+          case "$ACTION" in check|deploy) ;; *) echo "::error::The file .github/deploy-fida must start with the word check or deploy."; exit 1 ;; esac
           echo "ACTION=$ACTION" >> "$GITHUB_ENV"
           echo "Action: $ACTION"
           for name in SSH_HOST SSH_USER SSH_KEY; do
-            if [ -z "${!name}" ]; then echo "::error::The secret KABUL_$name is not set."; exit 1; fi
+            if [ -z "${!name}" ]; then echo "::error::The secret for $name is not set (SSH_HOST, SSH_USER and SSH_PRIVATE_KEY)."; exit 1; fi
           done
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           PORT="${SSH_PORT:-22}"
-          ssh-keyscan -p "$PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          if [ -n "$KNOWN_HOSTS" ]; then printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts; else ssh-keyscan -p "$PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true; fi
           {
             echo "Host server"
             echo "  HostName $SSH_HOST"
@@ -129,7 +130,7 @@ jobs:
           echo "@panel=$PANEL"
           SH
           grep -v '^@' look.txt | tee report.txt
-          { echo '### Server of kabulcomplex.com (system on transport.kabulcomplex.com)'; echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### Server of fida.af (system on transport.fida.af)'; echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           value() { sed -n "s/^@$1=//p" look.txt; }
           echo "php=$(value version)" >> "$GITHUB_OUTPUT"
           echo "REMOTE_PHP=$(value php)" >> "$GITHUB_ENV"
@@ -137,7 +138,7 @@ jobs:
           echo "PANEL=$(value panel)" >> "$GITHUB_ENV"
           case "$(value folder)" in /*/*) ;; *) echo "::error::The folder of the system must be a full path, like /home/user/fida-transport."; exit 1 ;; esac
           if [ "$ACTION" = deploy ]; then
-            [ -n "$(value php)" ] || { echo "::error::The server has no PHP 8.3 or newer on the command line. Install it (cPanel: MultiPHP Manager or Select PHP Version) or set the secret KABUL_PHP."; exit 1; }
+            [ -n "$(value php)" ] || { echo "::error::The server has no PHP 8.3 or newer on the command line. Install it (cPanel: MultiPHP Manager or Select PHP Version) or set the secret CPANEL_PHP."; exit 1; }
             for module in bcmath mbstring pdo_mysql; do
               grep -qi "PHP modules.*$module" report.txt || { echo "::error::The PHP of the server lacks the module $module."; exit 1; }
             done
@@ -196,11 +197,11 @@ jobs:
       - name: First time - the database, the .env and the website folder
         if: env.ACTION == 'deploy'
         env:
-          ENV_FILE: ${{ secrets.KABUL_ENV_FILE }}
+          ENV_FILE: ${{ secrets.TRANSPORT_ENV_FILE }}
         run: |
           if ! ssh server "test -f '$REMOTE_PATH/.env'" && [ -n "$ENV_FILE" ]; then
             printf '%s\n' "$ENV_FILE" | tr -d '\r' | ssh server "umask 077 && cat > '$REMOTE_PATH/.env'"
-            echo "The .env was written from the secret KABUL_ENV_FILE."
+            echo "The .env was written from the secret TRANSPORT_ENV_FILE."
           fi
           ssh server "PHP='$REMOTE_PHP' FOLDER='$REMOTE_PATH' DOMAIN='$DOMAIN' PANEL='$PANEL' bash -s" <<'SH'
           set -e
@@ -211,7 +212,7 @@ jobs:
           }
           if [ ! -f .env ]; then
             if [ "$PANEL" != cpanel ]; then
-              echo "::error::The server has no .env. Put it in the secret KABUL_ENV_FILE (see .env.production.example)."
+              echo "::error::The server has no .env. Put it in the secret TRANSPORT_ENV_FILE (see .env.production.example)."
               exit 1
             fi
             me=$(whoami)
@@ -235,8 +236,8 @@ jobs:
             echo "The database $database, its user, an API token and the .env were made."
           fi
           if [ "$PANEL" = cpanel ]; then
-            # transport.kabulcomplex.com is a subdomain of its own whose website folder is the "public" folder of the
-            # system. kabulcomplex.com and every other subdomain keep their own folders: nothing of theirs is moved.
+            # transport.fida.af is a subdomain of its own whose website folder is the "public" folder of the
+            # system. fida.af and every other subdomain keep their own folders: nothing of theirs is moved.
             sub="${DOMAIN%.$ROOT_DOMAIN}"
             want="${FOLDER#$HOME/}/public"
             root=$(uapi --output=json DomainInfo single_domain_data domain="$DOMAIN" 2>/dev/null | "$PHP" -r '$j = json_decode(stream_get_contents(STDIN), true); echo $j["result"]["data"]["documentroot"] ?? "";')
@@ -298,7 +299,7 @@ jobs:
           echo "Deployed: $("$PHP" artisan --version)"
           "$PHP" artisan mail:check || true
           SH
-          echo "Deployed commit ${GITHUB_SHA} to transport.kabulcomplex.com" >> "$GITHUB_STEP_SUMMARY"
+          echo "Deployed commit ${GITHUB_SHA} to transport.fida.af" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Does the website answer?
         run: |
