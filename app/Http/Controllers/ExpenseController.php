@@ -2,94 +2,83 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Currency;
-use App\Models\Expense;
-use App\Models\ExpenseCategory;
-use Carbon\Carbon;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use App\Models\Account;
-class ExpenseController extends Controller
+use App\Models\AccountCategory;
+use App\Models\Expense;
+use App\Services\Accounts;
+use App\Services\ExpenseService;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class ExpenseController extends PaperController
 {
-    public function __construct()
+    protected string $route = 'expenses';
+
+    protected string $permission = 'expenses';
+
+    protected string $title = 'Expenses';
+
+    protected string $singular = 'Expense';
+
+    protected string $icon = 'receipt';
+
+    protected function rows(Request $request): LengthAwarePaginator
     {
-        $this->middleware(['role:admin']);
+        return Expense::with(['category', 'paidAccount', 'currency', 'creator'])->where('branch_id', viewed_branch()?->id)->orderByDesc('date')->orderByDesc('id')->paginate(per_page(25))->withQueryString();
     }
 
-    public function index()
+    protected function columns(): array
     {
-        $expense_categories = ExpenseCategory::all();
-        $expenses = Expense::select('expenses.*', 'expenses.id as expense_id', 'expense_categories.*'
-            ,DB::raw('SUM(expenses.amount_usd) as total_amount'),DB::raw('SUM(expenses.amount_afn) as total_afn'))
-            ->join('expense_categories', 'expense_categories.id', 'expenses.expense_category')
-            ->groupBy('expenses.expense_category')
-            ->get();
-
-        $total_expense = Expense::select("amount_usd", DB::raw('SUM(amount_usd) as total'))
-            ->first();
-
-        $currencies = Currency::all();
-        return view('expense.index', compact('expense_categories', 'expenses', 'total_expense', 'currencies'));
-    }
-    public function viewExpense($id)
-    {
-        $expense_categories = ExpenseCategory::all();
-        $expenses = Expense::select('expenses.*', 'expenses.id as expense_id', 'expense_categories.*')
-            ->join('expense_categories', 'expense_categories.id', 'expenses.expense_category')
-            ->where('expenses.expense_category',$id)
-            ->get();
-
-        $total_expense = Expense::select("amount_usd", DB::raw('SUM(amount_usd) as total'))
-            ->where('expenses.expense_category',$id)
-            ->first();
-
-        $currencies = Currency::all();
-        return view('expense.view-expenses', compact('expense_categories', 'expenses', 'total_expense', 'currencies'));
+        return [
+            'Date' => fn (Expense $e) => fmt_date($e->date),
+            'Expense category' => fn (Expense $e) => $e->category->label(),
+            'Details' => fn (Expense $e) => $e->description,
+            'Amount' => fn (Expense $e) => money($e->amount, $e->currency->code),
+            'Value in USD' => fn (Expense $e) => money($e->base_amount),
+            'Paid from' => fn (Expense $e) => $e->paidAccount->label(),
+            'User' => fn (Expense $e) => $e->creator?->name,
+        ];
     }
 
-
-    public function store(Request $request)
+    /** Depreciation is recorded by its own screen, month by month. */
+    private function categories()
     {
-        $input = $request->all();
-        $last_id = Expense::create($input);
-
-        $id = $last_id->id;
-
-        $date = Carbon::today();
-        $amount = $request->amount_afn;
-        $currency = $request->currency_id;
-        $description = $request->description;
-
-        $table_id = $id;
-        $uniqueId = strtoupper(Str::random(10));
-
-        //Credit
-
-        $account = new Account();
-        $account['date'] = $date;
-        $account['debit'] = 0;
-        $account['credit'] = $amount;
-        $account['currency_id'] = $currency;
-        $account['description'] = $description;
-        $account['status'] = 'credit';
-        $account['table_name'] = 'expense';
-        $account['table_id'] = $table_id;
-        $account['customer_id'] = 0;
-        $account['code'] = $uniqueId;
-        $account->save();
-        return back()->with('success', 'Expense added.');
+        return AccountCategory::where('nature', 'expense')->where('key', '!=', 'depreciation')->orderBy('sort')->get();
     }
 
-    public function update(Request $request, $id)
+    protected function fields(): array
     {
-        //
+        $branch = current_branch();
+        $accounts = Accounts::money($branch)->concat(Accounts::liabilities($branch));
+        $categories = $this->categories();
+
+        return [
+            ['name' => 'account_category_id', 'label' => 'Expense category', 'type' => 'select',
+                'options' => $categories->mapWithKeys(fn (AccountCategory $c) => [$c->id => $c->label()])->all(), 'rules' => ['required', Rule::in($categories->pluck('id')->all())]],
+            ['name' => 'paid_account_id', 'label' => 'Paid from', 'type' => 'select', 'default' => Accounts::cash($branch, \App\Models\Currency::base())->id,
+                'options' => $accounts->mapWithKeys(fn (Account $a) => [$a->id => $a->label().' ('.$a->currency->code.') · '.$a->category->label()])->all(),
+                'rules' => ['required', Rule::in($accounts->pluck('id')->all())], 'help' => 'Cash or bank, or a liability when it is not paid yet. The amount is in the currency of this account.'],
+            ['name' => 'amount', 'label' => 'Amount', 'type' => 'decimal', 'rules' => ['required', 'numeric', 'gt:0']],
+            ['name' => 'description', 'label' => 'Details', 'col' => 12, 'rules' => ['nullable', 'string', 'max:500']],
+        ];
     }
 
-    public function destroy($id)
+    protected function record(array $data, Request $request): string
     {
-        Expense::find($id)->delete();
-        Account::where('table_id',$id)->where('table_name','expense')->delete();
-        return back()->with('error', 'Expense deleted.');
+        ExpenseService::record(current_branch(), AccountCategory::findOrFail($data['account_category_id']), today_iso(), $data['amount'], Account::with('currency')->findOrFail($data['paid_account_id']), $data['description'] ?? null);
+
+        return __(':name saved.', ['name' => __($this->singular)]);
+    }
+
+    protected function find(int $id): Model
+    {
+        return Expense::where('branch_id', current_branch()->id)->findOrFail($id);
+    }
+
+    protected function cancel(Model $paper, ?string $reason): void
+    {
+        ExpenseService::cancel($paper, $reason);
     }
 }

@@ -2,29 +2,43 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\Audited;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** A customer whose goods the company carries. His account: debit = he owes, credit = he paid. */
 class Customer extends Model
 {
-    use HasFactory;
-    protected $dates = ['deleted_at'];
-    protected $fillable = [
-        'customer_code', 'name', 'address','whatsapp', 'type', 'agent_type'
-    ];
+    use Audited;
 
-    public function agenttype(){
-        return $this->belongsTo(AgentType::class, 'agent_type');
+    protected $guarded = [];
+
+    protected $casts = ['credit_limit' => 'decimal:2', 'is_active' => 'boolean'];
+
+    public function currency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class);
     }
 
-    public function payments()
+    public function items(): HasMany
     {
-        return $this->hasMany(Payment::class, 'customer_id');
+        return $this->hasMany(ContainerItem::class);
     }
 
-    public function containerItems()
+    public function scopeActive($query)
     {
-        return $this->hasMany(ContainerItem::class, 'customer_id');
+        return $query->where('is_active', true);
+    }
+
+    /** "C-0012 Ahmad Khan (AK-KBL)" for pick lists. */
+    public function label(): string
+    {
+        return trim($this->code.' '.$this->name.($this->mark ? ' ('.$this->mark.')' : ''));
+    }
+
+    public function auditLabel(): string
+    {
+        return $this->code.' '.$this->name;
     }
 }

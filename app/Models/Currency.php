@@ -2,14 +2,33 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\Audited;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Currency extends Model
 {
-    use HasFactory;
-    protected $dates = ['deleted_at'];
-    protected $fillable = ['name', 'rate', 'symbol'];
+    use Audited;
 
+    protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return ['is_base' => 'boolean', 'is_active' => 'boolean', 'quote_unit' => 'integer'];
+    }
+
+    /** USD: every report of the company is in this currency. */
+    public static function base(): self
+    {
+        return static::where('is_base', true)->firstOrFail();
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    public function auditLabel(): string
+    {
+        return $this->code;
+    }
 }

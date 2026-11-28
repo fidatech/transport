@@ -1,55 +1,52 @@
 <?php
 
-/*
-|--------------------------------------------------------------------------
-| Create The Application
-|--------------------------------------------------------------------------
-|
-| The first thing we will do is create a new Laravel application instance
-| which serves as the "glue" for all the components of Laravel, and is
-| the IoC container for the system binding all of the various parts.
-|
-*/
+use App\Exceptions\UserError;
+use App\Http\Middleware\ConvertShamsiDates;
+use App\Http\Middleware\EnsureCentral;
+use App\Http\Middleware\EnsureTenant;
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\ExportTable;
+use App\Http\Middleware\InitializeTenancy;
+use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\StripNumberCommas;
+use App\Tenancy\Tenancy;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
-$app = new Illuminate\Foundation\Application(
-    $_ENV['APP_BASE_PATH'] ?? dirname(__DIR__)
-);
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        // a company's pages and the system administrator panel each have their own sign-in page
+        $middleware->redirectGuestsTo(fn () => app(Tenancy::class)->tenant ? route('login') : (request()->is('reseller', 'reseller/*') ? route('reseller.login') : route('admin.login')));
+        $middleware->redirectUsersTo(fn () => app(Tenancy::class)->tenant ? route('dashboard') : route('admin.home'));
 
-/*
-|--------------------------------------------------------------------------
-| Bind Important Interfaces
-|--------------------------------------------------------------------------
-|
-| Next, we need to bind some important interfaces into the container so
-| we will be able to resolve them when needed. The kernels serve the
-| incoming requests to this application from both the web and CLI.
-|
-*/
+        // the Sarafi is chosen from the address before anything reads the database
+        $middleware->web(
+            append: [SetLocale::class, ExportTable::class, StripNumberCommas::class, ConvertShamsiDates::class, EnsureUserIsActive::class, \App\Http\Middleware\LogSupervisor::class, \App\Http\Middleware\LockUntilApproved::class, \App\Http\Middleware\OwnerViewOnly::class],
+            prepend: [InitializeTenancy::class],
+        );
+        $middleware->alias(['central' => EnsureCentral::class, 'tenant' => EnsureTenant::class, 'staff' => \App\Http\Middleware\StaffMay::class]);
+        // the address is checked before anyone is asked to sign in
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureCentral::class);
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureTenant::class);
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        // A problem the user can fix: go back to the form and show the message.
+        $exceptions->render(function (UserError $e, Request $request) {
+            // a form sent from a pop-up (quick add) gets the message back as data
+            $complete = null;
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()] + ($complete ? ['complete' => $complete] : []), 422);
+            }
 
-$app->singleton(
-    Illuminate\Contracts\Http\Kernel::class,
-    App\Http\Kernel::class
-);
-
-$app->singleton(
-    Illuminate\Contracts\Console\Kernel::class,
-    App\Console\Kernel::class
-);
-
-$app->singleton(
-    Illuminate\Contracts\Debug\ExceptionHandler::class,
-    App\Exceptions\Handler::class
-);
-
-/*
-|--------------------------------------------------------------------------
-| Return The Application
-|--------------------------------------------------------------------------
-|
-| This script returns the application instance. The instance is given to
-| the calling script so we can separate the building of the instances
-| from the actual running of the application and sending responses.
-|
-*/
-
-return $app;
+            return back()->withInput()->with('danger', $e->getMessage())->with('complete_customer', $complete);
+        });
+        $exceptions->dontReport(UserError::class);
+    })->create();

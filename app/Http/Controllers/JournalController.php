@@ -3,250 +3,98 @@
 namespace App\Http\Controllers;
 
 use App\Models\Account;
+use App\Models\Branch;
 use App\Models\Currency;
-use App\Models\Customer;
-use App\Models\ExpenseCategory;
-use App\Models\Roznamcha;
-use App\Models\TransactionHistory;
+use App\Models\JournalEntry;
+use App\Models\JournalLine;
+use App\Models\User;
+use App\Support\Num;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
 
+/**
+ * Roznamcha: the general ledger of a branch. Every line that any screen has posted, to be
+ * filtered by dates, account, kind of transaction, currency and user, and searched by anything.
+ * Nothing is typed in here: entries come from the transactions themselves.
+ */
 class JournalController extends Controller
 {
-    public function __construct()
+    public function index(Request $request): View
     {
-        $this->middleware(['role:admin']);
+        Gate::authorize('journal.view');
+
+        $f = $request->validate([
+            'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'q' => ['nullable', 'string', 'max:100'],
+            'account' => ['nullable', 'integer'], 'type' => ['nullable', 'string', 'max:40'], 'currency' => ['nullable', 'integer'],
+            'user' => ['nullable', 'integer'], 'cancelled' => ['nullable', 'boolean'],
+        ]);
+        $from = $f['from'] ?? today_iso();
+        $to = $f['to'] ?? today_iso();
+        $branch = viewed_branch();
+        $term = trim((string) ($f['q'] ?? ''));
+        $number = is_numeric(str_replace(',', '', $term)) ? str_replace(',', '', $term) : null;
+
+        $lines = JournalLine::with(['account.currency', 'entry.creator'])
+            ->where('journal_lines.branch_id', $branch?->id)
+            ->whereDate('journal_lines.date', '>=', $from)->whereDate('journal_lines.date', '<=', $to)
+            ->when(empty($f['cancelled']), fn ($q) => $q->where('is_void', false))
+            ->when($f['account'] ?? null, fn ($q, $id) => $q->where('account_id', $id))
+            ->when($f['currency'] ?? null, fn ($q, $id) => $q->where('currency_id', $id))
+            ->when($f['type'] ?? null, fn ($q, $type) => $q->whereHas('entry', fn ($e) => $e->where('type', $type)))
+            ->when($f['user'] ?? null, fn ($q, $id) => $q->whereHas('entry', fn ($e) => $e->where('created_by', $id)))
+            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->whereHas('entry', fn ($e) => $e->where('number', 'like', "%$term%")->orWhere('description', 'like', "%$term%")->orWhere('type', 'like', "%$term%")
+                    ->orWhereHas('creator', fn ($u) => $u->where('name', 'like', "%$term%")))
+                ->orWhereHas('account', fn ($a) => $a->where('name', 'like', "%$term%")->orWhere('code', 'like', "%$term%"))
+                ->when($number !== null, fn ($n) => $n->orWhere('debit', $number)->orWhere('credit', $number))))
+            ->orderBy('date')->orderBy('journal_entry_id')->orderBy('id');
+
+        $totals = (clone $lines)->reorder()->where('is_void', false)->selectRaw('COALESCE(SUM(base_debit),0) as debit, COALESCE(SUM(base_credit),0) as credit')->toBase()->first();
+
+        return view('journal.index', [
+            'lines' => $lines->paginate(per_page(100))->withQueryString(),
+            'from' => $from, 'to' => $to, 'term' => $term, 'f' => $f, 'branch' => $branch,
+            'branches' => can_oversee() ? Branch::withBooks()->orderBy('id')->pluck('name', 'id')->all() : [],
+            'accounts' => Account::with('currency')->where('branch_id', $branch?->id)->orderBy('name')->get(),
+            'types' => JournalEntry::where('branch_id', $branch?->id)->distinct()->orderBy('type')->pluck('type'),
+            'currencies' => Currency::orderByDesc('is_base')->orderBy('code')->get(),
+            'users' => User::orderBy('name')->pluck('name', 'id'),
+            'totals' => ['debit' => Num::money($totals->debit ?? 0), 'credit' => Num::money($totals->credit ?? 0)],
+            'balances' => $branch ? $this->balances($branch, $from, $to, $f['account'] ?? null) : [],
+            'oneDay' => $from === $to && $from === today_iso(),
+            'day' => null,
+            'single' => $from === $to,
+        ]);
     }
 
-    public function index()
+    /**
+     * Balance before the first day on the screen, balance at the end of the last day, and the
+     * difference: of the chosen account, or of cash and banks currency by currency.
+     */
+    private function balances(Branch $branch, string $from, string $to, ?int $accountId): array
     {
-        $expense_categories = ExpenseCategory::all();
-        $currencies = Currency::all();
-        return view('roznamcha/index', compact('expense_categories', 'currencies'));
-    }
-
-    public function create()
-    {
-        $currencies = Currency::all();
-        $customers = Customer::all();
-        $payment_customers = Customer::where('type', '!=', 'agent')->get();
-        return view('roznamcha/create', compact('currencies','customers', 'payment_customers'));
-
-    }
-
-
-    public function store(Request $request)
-    {
-        //
-        $date = $request->date;
-        $r_account = $request->r_account;
-        $p_account = $request->p_account;
-        $r_currency = $request->r_currency_id;
-        $p_currency = $request->p_currency_id;
-        $r_amount = $request->r_amount;
-        $p_amount = $request->p_amount;
-        $r_details = $request->r_details;
-        $p_details = $request->p_details;
-        $uniqueId = strtoupper(Str::random(10));
-
-        //Credit
-
-        $account = new Account();
-        $account['date'] = $date;
-        $account['debit'] = $r_amount;
-        $account['credit'] = 0;
-        $account['currency_id'] = $r_currency;
-        $account['description'] = $r_details;
-        $account['status'] = 'debit';
-        $account['customer_id'] = $r_account;
-        $account['code'] = $uniqueId;
-        $account->save();
-
-        // Debit
-
-        $account1 = new Account();
-        $account1['date'] = $date;
-        $account1['credit'] = $p_amount;
-        $account1['debit'] = 0;
-        $account1['currency_id'] = $p_currency;
-        $account1['description'] = $p_details;
-        $account1['status'] = 'credit';
-        $account1['customer_id'] = $p_account;
-        $account1['code'] = $uniqueId;
-        $account1->save();
-
-        $transaction = new TransactionHistory();
-        $transaction['currency_id'] = $p_currency;
-        $transaction['date'] = $date;
-        $transaction['paid'] = $p_amount;
-        $transaction['customer_id'] = $p_account;
-        $transaction['description'] = $p_details;
-        $transaction['balance'] =  $p_amount;
-        $transaction['table_id'] = $account1->id;
-        $transaction['table_name'] = 'accounts';
-        $transaction->save();
-
-
-        if($request->p_account == 0) {
-            $customer = Customer::where('id', $request->r_account)->first();
-            $whatsapp = $customer->whatsapp;
-            $lastPayment = Account::find($account1->id);
-            $break = "\n";
-            $head = 'Dear ';
-            $thankYouMessage = [
-                'en' => 'Thank you for your business!',
-                'ps' => 'له موږ سره د سوداګرۍ کولو لپاره مننه!',
-                'fa' => 'از اینکه با ما تجارت کردید متشکریم!'
-            ];
-
-            $message = '*'.'ERG POWER TRADING'.'*'. $break .
-            $head . ' '. '*' .$customer->name . '*,' . $break . $break .
-            'Your account has been ' .'*'. 'CREDITED.'. '*'. $break. $break.
-            'AMOUNT: '. '*' .number_format($request->r_amount, 2).'* '. $lastPayment->_currency->name. $break.
-            'BALANCE: '. '*' .number_format($request->r_amount, 2).'* '. $lastPayment->_currency->name. $break.
-            'DATE: '. $transaction->created_at->format('Y-m-d h:i:s A'). $break.
-            $break .  $break . $thankYouMessage['en'];
-
-            $curl = curl_init();
-            curl_setopt_array($curl, array(
-                CURLOPT_URL => 'https://whatsapp.fida.af/api/create-message',
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_ENCODING => '',
-                CURLOPT_MAXREDIRS => 10,
-                CURLOPT_TIMEOUT => 0,
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-                CURLOPT_CUSTOMREQUEST => 'POST',
-                CURLOPT_POSTFIELDS => array(
-                    'appkey' => 'ea51a981-e941-4681-8fe6-8cfde264bbcb',
-                    'authkey' => 'q2QDEReYSISaZ89kLsrmSbSUt1dcDOOzIRG9SFoIoBZ3uMic1H',
-                    'to' => $whatsapp,
-                    'message' => $message,
-                    'sandbox' => 'false'
-                ),
-            ));
-
-            $response = curl_exec($curl);
-
-            curl_close($curl);
+        $accounts = Account::with(['currency', 'category'])->where('branch_id', $branch->id)
+            ->when($accountId, fn ($q) => $q->where('id', $accountId), fn ($q) => $q->whereHas('category', fn ($c) => $c->whereIn('key', ['cash', 'bank', 'sarafi'])))->get();
+        if ($accounts->isEmpty()) {
+            return [];
         }
-        else{
-            $customer = Customer::where('id', $request->p_account)->first();
-            $whatsapp = $customer->whatsapp;
-            $lastPayment = Account::find($account->id);
-            $break = "\n";
-            $head = 'Dear ';
-            $headenglish = 'Dear';
-            $thankYouMessage = [
-                'en' => 'Thank you for your business!',
-                'ps' => 'له موږ سره د سوداګرۍ کولو لپاره مننه!',
-                'fa' => 'از اینکه با ما تجارت کردید متشکریم!'
-            ];
+        $sum = fn (string $operator, string $date) => JournalLine::whereIn('account_id', $accounts->pluck('id'))->where('is_void', false)->whereDate('date', $operator, $date)
+            ->groupBy('currency_id')->selectRaw('currency_id, COALESCE(SUM(debit),0) - COALESCE(SUM(credit),0) as amount')->toBase()->pluck('amount', 'currency_id');
+        $before = $sum('<', $from);
+        $after = $sum('<=', $to);
 
-
-            $message = '*'.'ERG POWER TRADING'.'*'. $break .
-            $head . ' '. '*' .$customer->name . '*,' . $break . $break .
-            'Your account has been ' .'*'. 'CREDITED.'. '*'. $break. $break.
-            'AMOUNT: '. '*' .number_format($request->r_amount, 2).'* '. $lastPayment->_currency->name. $break.
-            'BALANCE: '. '*' .number_format($request->r_amount, 2).'* '. $lastPayment->_currency->name. $break.
-            'DATE: '. $transaction->created_at->format('Y-m-d h:i:s A'). $break.
-            $break .  $break . $thankYouMessage['en'];
-
-            $curl = curl_init();
-            curl_setopt_array($curl, array(
-                CURLOPT_URL => 'https://whatsapp.fida.af/api/create-message',
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_ENCODING => '',
-                CURLOPT_MAXREDIRS => 10,
-                CURLOPT_TIMEOUT => 0,
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-                CURLOPT_CUSTOMREQUEST => 'POST',
-                CURLOPT_POSTFIELDS => array(
-                    'appkey' => 'ea51a981-e941-4681-8fe6-8cfde264bbcb',
-                    'authkey' => 'q2QDEReYSISaZ89kLsrmSbSUt1dcDOOzIRG9SFoIoBZ3uMic1H',
-                    'to' => $whatsapp,
-                    'message' => $message,
-                    'sandbox' => 'false'
-                ),
-            ));
-
-            $response = curl_exec($curl);
-
-            curl_close($curl);
+        $rows = [];
+        foreach ($accounts->pluck('currency')->unique('id')->sortByDesc('is_base') as $currency) {
+            $was = Num::money($before[$currency->id] ?? '0');
+            $is = Num::money($after[$currency->id] ?? '0');
+            if (Num::isZero($was) && Num::isZero($is)) {
+                continue;
+            }
+            $rows[] = ['currency' => $currency, 'before' => $was, 'after' => $is, 'difference' => Num::money(Num::sub($is, $was))];
         }
 
-
-        return back()->with('success','Operation Performed successfully');
-    }
-
-    public function edit($id){
-
-        $accounts = Account::where('code',$id)->get();
-        $credit = Account::where('code',$id)->where('debit',0)->first();
-        $debit = Account::where('code',$id)->where('credit',0)->first();
-        $currencies = Currency::all();
-        $customers = Customer::all();
-        return view('roznamcha.edit',compact('accounts','currencies','customers','debit','credit'));
-    }
-
-    public function update(Request $request, $id)
-    {
-        //Debit
-        $date = $request->date;
-        $r_account = $request->r_account;
-        $p_account = $request->p_account;
-        $r_currency = $request->r_currency_id;
-        $p_currency = $request->p_currency_id;
-        $r_amount = $request->r_amount;
-        $p_amount = $request->p_amount;
-        $r_details = $request->r_details;
-        $p_details = $request->p_details;
-        $c_id = $request->credit_id;
-        $d_id = $request->debit_id;
-//Credit
-        $account = [];
-        $account['date'] = $date;
-        $account['debit'] = $r_amount;
-        $account['credit'] = 0;
-        $account['currency_id'] = $r_currency;
-        $account['description'] = $r_details;
-        $account['status'] = 'credit';
-        $account['customer_id'] = $r_account;
-        Account::find($d_id)->update($account);
-
-// Debit
-        $account1 = [];
-        $account1['date'] = $date;
-        $account1['credit'] = $p_amount;
-        $account1['debit'] = 0;
-        $account1['currency_id'] = $p_currency;
-        $account1['description'] = $p_details;
-        $account1['status'] = 'debit';
-        $account1['customer_id'] = $p_account;
-        Account::find($c_id)->update($account1);
-
-        $transaction = TransactionHistory::where('table_id',$c_id)->where('table_name','accounts')->first();
-
-        $transaction['currency_id'] = $p_currency;
-        $transaction['paid'] = $p_amount;
-        $transaction['customer_id'] = $p_account;
-        $transaction['description'] = $p_details;
-        $transaction['balance'] =  $p_amount;
-        $transaction->save();
-
-        $accounts = Account::all();
-        return back()->with('success', 'Record Updated.');
-
-    }
-
-    public function destroy($id)
-    {
-        //
-     $code = Account::where('code',$id)->first();
-
-        Account::where('code',$id)->delete();
-        TransactionHistory::where('table_id',$code->id)->where('table_name','=','accounts')->delete();
-        return back()->with('error', 'Record deleted.');
+        return $rows;
     }
 }

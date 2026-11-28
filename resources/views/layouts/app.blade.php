@@ -1,36 +1,58 @@
+{{-- ?print=1 turns any screen into a clean paper with the company logo (see layouts.print) --}}
+@if (request()->boolean('print'))
+@include('layouts.print')
+@else
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="csrf-token" content="{{ csrf_token() }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ text_dir() }}" data-bs-theme="light" data-sidebar="navy" data-layout="vertical" data-primary="navy" data-width="fluid" data-icons="{{ asset_v('icons.svg') }}" data-home="{{ route('dashboard') }}">
+<head>
+    @include('partials.head')
+</head>
+<body>
+<div class="app-wrapper">
+    @include('partials.sidebar')
+    <div class="app-main">
+        @include('partials.topbar')
+        @include('partials.quickbar')
+        <main class="app-content">
+            <div class="content-container">
+                @include('partials.service-notices')
+                @yield('content')
+            </div>
+        </main>
+        <footer class="app-footer">
+            <span>© {{ date('Y') }} {{ config('app.name') }}</span>
+            <nav><span class="text-muted">{{ __('app.by') }} <a href="https://fida.af" target="_blank" rel="noopener">Fida Technologies</a></span></nav>
+        </footer>
+    </div>
+</div>
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+<nav class="app-tabbar" aria-label="{{ __('app.nav.menu') }}">
+    <a href="{{ route('dashboard') }}" class="tab-item {{ request()->routeIs('dashboard') ? 'active' : '' }}"><x-icon name="house" /><em>{{ __('app.nav.home') }}</em></a>
+    <button type="button" class="tab-item" data-bs-toggle="modal" data-bs-target="#searchModal"><x-icon name="magnifying-glass" /><em>{{ __('app.nav.search') }}</em></button>
+    <button type="button" class="tab-item" id="tabMenu"><x-icon name="grip" /><em>{{ __('app.nav.menu') }}</em></button>
+</nav>
 
-        <!-- Fonts -->
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-
-        <!-- Styles -->
-        <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-
-        <!-- Scripts -->
-        <script src="{{ asset('js/app.js') }}" defer></script>
-    </head>
-    <body class="font-sans antialiased">
-        <div class="min-h-screen bg-gray-100">
-            @include('layouts.navigation')
-
-            <!-- Page Heading -->
-            <header class="bg-white shadow">
-                <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-                    {{ $header }}
-                </div>
-            </header>
-
-            <!-- Page Content -->
-            <main>
-                {{ $slot }}
-            </main>
+<div class="modal fade" id="searchModal" tabindex="-1" aria-label="{{ __('app.nav.search') }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable search-dialog">
+        <div class="modal-content">
+            <div class="search-input"><x-icon name="magnifying-glass" /><input type="text" id="searchInput" placeholder="{{ __('Search containers, customers, GRNs, pages ...') }}" autocomplete="off" data-search-url="{{ route('search') }}"><kbd>Esc</kbd></div>
+            <div class="modal-body p-2" id="searchResults"></div>
         </div>
-    </body>
+    </div>
+</div>
+
+@include('partials.rates-modal')
+
+<form id="logoutForm" method="POST" action="{{ route('logout') }}" hidden
+      data-confirm="{{ __('app.nav.sign_out_question') }}" data-confirm-text="{{ __('app.nav.sign_out_text') }}"
+      data-confirm-ok="{{ __('app.nav.sign_out') }}" data-confirm-style="primary">@csrf</form>
+
+<form id="refreshForm" method="POST" action="{{ route('system.refresh') }}" hidden>@csrf</form>
+<form id="noticesReadForm" method="POST" action="{{ route('notices.read') }}" hidden>@csrf</form>
+<form id="localeForm" method="POST" action="{{ route('preferences.locale') }}" hidden>@csrf</form>
+
+@include('partials.flash')
+@include('partials.scripts')
+</body>
 </html>
+@endif

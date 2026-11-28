@@ -2,38 +2,62 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\Audited;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/** One account of one branch, in one currency. */
 class Account extends Model
 {
-    use HasFactory;
-    protected $fillable = [
-        'customer_id',
-        'description',
-        'currency_id',
-        'credit',
-        'debit',
-        'status',
-        'operation_type',
-        'table_name',
-        'table_id',
-        'code',
-        'date'
-    ];
+    use Audited;
 
-    public function _customer(){
-        return $this->belongsTo(Customer::class, 'customer_id');
-    }
-    public function _currency(){
-        return $this->belongsTo(Currency::class,'currency_id');
+    protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return ['is_active' => 'boolean', 'meta' => 'array'];
     }
 
-    public function customer() {
-        return $this->belongsTo(Customer::class, 'customer_id');
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
-    public function container() {
-        return $this->belongsTo(Container::class, 'container_id');
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(AccountCategory::class, 'account_category_id');
+    }
+
+    public function currency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class);
+    }
+
+    public function lines(): HasMany
+    {
+        return $this->hasMany(JournalLine::class);
+    }
+
+    /** The running balance, kept by the ledger. */
+    public function total(): HasOne
+    {
+        return $this->hasOne(AccountBalance::class);
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    public function isSystem(): bool
+    {
+        return $this->system_key !== null;
+    }
+
+    public function label(): string
+    {
+        return (text_dir() === 'rtl' ? $this->name_local : null) ?: $this->name;
     }
 }

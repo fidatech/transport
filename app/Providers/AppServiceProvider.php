@@ -2,42 +2,24 @@
 
 namespace App\Providers;
 
-use App\Models\Setting;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\View;
+use App\Models\User;
+use App\Tenancy\Tenancy;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     *
-     * @return void
-     */
-    public function register()
+    public function register(): void
     {
-        //
+        $this->app->singleton(Tenancy::class);
     }
 
-    /**
-     * Bootstrap any application services.
-     *
-     * @return void
-     */
-    public function boot()
+    public function boot(): void
     {
-        view()->composer('layouts.language-switcher', function ($view) {
-            $view->with('current_locale', app()->getLocale());
-            $view->with('available_locales', config('app.available_locales'));
-        });
+        // The connection the application starts on holds the list of companies (the central database).
+        config(['tenancy.central_connection' => config('tenancy.central_connection') ?: config('database.default')]);
 
-        session()->put('locale', 'da');
-        session()->put('float', 'right');
-        session()->put('dir', 'rtl');
-        app()->setLocale(session()->get('locale'));
-        
-        $settings = Setting::find(1);
-        View::share('settings', $settings);
-        Schema::defaultStringLength(191);
+        // The Administrator role (the owner of a company) may do everything inside that company.
+        Gate::before(fn ($user) => $user instanceof User && $user->isAdmin() ? true : null);
     }
 }

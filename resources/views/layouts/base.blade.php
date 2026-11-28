@@ -1,5 +1,0 @@
-@include('layouts.header')
-@include('layouts.sidebar')
-@include('layouts.navbar2')
-@yield('body')
-@include('layouts.footer')
