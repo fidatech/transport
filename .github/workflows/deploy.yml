@@ -326,6 +326,16 @@ jobs:
           uapi --output=json DomainInfo list_domains | "$PHP" -r '$d = json_decode(stream_get_contents(STDIN), true)["result"]["data"] ?? []; echo "subdomains: ".implode(",", $d["sub_domains"] ?? [])."\n";'
           SH
           fi
+          # what the server itself answers, and how the system is set up (no secrets are printed)
+          ssh server "FOLDER='$REMOTE_PATH' DOMAIN='$DOMAIN' bash -s" <<'SH' 2>/dev/null || true
+          echo "--- diagnosis ---"
+          echo "Website folder: $(uapi --output=json DomainInfo single_domain_data domain="$DOMAIN" 2>/dev/null | grep -o '"documentroot":"[^"]*"')"
+          echo "Settings: $(grep -E '^(APP_URL|CENTRAL_DOMAINS|TENANT_BASE_DOMAIN|CPANEL_DOCROOT|CPANEL_ROOT_DOMAIN|CPANEL_WILDCARD|APP_ENV|APP_DEBUG)=' "$FOLDER/.env" | tr '\n' ' ')"
+          echo "public/: $(ls -A "$FOLDER/public" | tr '\n' ' ')"
+          echo "Local answer: $(curl -s -o /tmp/transport-answer.html -w '%{http_code}' -H "Host: $DOMAIN" http://127.0.0.1/admin/login) $(grep -o '<title>[^<]*' /tmp/transport-answer.html | head -1)"
+          echo "Remote answer: $(curl -s -o /tmp/transport-answer.html -w '%{http_code}' "http://$DOMAIN/admin/login") $(grep -o '<title>[^<]*' /tmp/transport-answer.html | head -1) $(head -c 300 /tmp/transport-answer.html | tr '\n' ' ')"
+          rm -f /tmp/transport-answer.html
+          SH
           ssh server "FOLDER='$REMOTE_PATH' bash -s" <<'SH' 2>/dev/null
           echo "Last error in the log: $(grep -h 'production.ERROR' "$FOLDER"/storage/logs/*.log 2>/dev/null | tail -1 | cut -c1-400)"
           SH
