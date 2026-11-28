@@ -327,7 +327,7 @@ jobs:
           SH
           fi
           # what the server itself answers, and how the system is set up (no secrets are printed)
-          ssh server "FOLDER='$REMOTE_PATH' DOMAIN='$DOMAIN' bash -s" <<'SH' 2>/dev/null || true
+          ssh server "FOLDER='$REMOTE_PATH' DOMAIN='$DOMAIN' ROOT_DOMAIN='$ROOT_DOMAIN' bash -s" <<'SH' 2>/dev/null || true
           echo "--- diagnosis ---"
           echo "Website folder: $(uapi --output=json DomainInfo single_domain_data domain="$DOMAIN" 2>/dev/null | grep -o '"documentroot":"[^"]*"')"
           echo "Settings: $(grep -E '^(APP_URL|CENTRAL_DOMAINS|TENANT_BASE_DOMAIN|CPANEL_DOCROOT|CPANEL_ROOT_DOMAIN|CPANEL_WILDCARD|APP_ENV|APP_DEBUG)=' "$FOLDER/.env" | tr '\n' ' ')"
@@ -336,10 +336,9 @@ jobs:
           echo "Remote answer: $(curl -s -o /tmp/transport-answer.html -w '%{http_code}' "http://$DOMAIN/admin/login") $(grep -o '<title>[^<]*' /tmp/transport-answer.html | head -1) $(head -c 300 /tmp/transport-answer.html | tr '\n' ' ')"
           rm -f /tmp/transport-answer.html
           cd "$FOLDER"
-          echo "Companies: $(php artisan tinker --execute='foreach (App\\Models\\Central\\Tenant::all() as $t) echo $t->slug." ".$t->domain." ".$t->status." | ";' 2>&1 | tail -1)"
-          echo "Subdomains of the system: $(uapi --output=json DomainInfo list_domains 2>/dev/null | grep -o '"[a-z0-9.-]*transport[a-z0-9.-]*"' | sort -u | tr '\n' ' ')"
-          for host in $(php artisan tinker --execute='foreach (App\\Models\\Central\\Tenant::all() as $t) echo $t->domain." ";' 2>/dev/null | tail -1); do
-            echo "$host: DNS $(getent ahostsv4 "$host" | awk '{print $1}' | sort -u | tr '\n' ' ') http $(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "http://$host/login") https $(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://$host/login" 2>&1) $(curl -sS -o /dev/null --max-time 15 "https://$host/login" 2>&1 | head -c 150)"
+          echo "Name servers of $ROOT_DOMAIN: $(dig +short NS "$ROOT_DOMAIN" 2>/dev/null | tr '\n' ' ')"
+          for host in $(uapi --output=json DomainInfo list_domains 2>/dev/null | grep -o "[a-z0-9.-]*\.$DOMAIN" | sort -u); do
+            echo "$host: DNS [$(getent ahostsv4 "$host" | awk '{print $1}' | sort -u | tr '\n' ' ')] public DNS [$(dig +short A "$host" @1.1.1.1 2>/dev/null | tr '\n' ' ')] http $(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "http://$host/login") https $(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://$host/login")"
           done
           echo "Errors in the log:"; grep -h 'production.ERROR' storage/logs/*.log 2>/dev/null | tail -6 | cut -c1-500
           SH
