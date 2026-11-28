@@ -336,9 +336,10 @@ jobs:
           echo "Remote answer: $(curl -s -o /tmp/transport-answer.html -w '%{http_code}' "http://$DOMAIN/admin/login") $(grep -o '<title>[^<]*' /tmp/transport-answer.html | head -1) $(head -c 300 /tmp/transport-answer.html | tr '\n' ' ')"
           rm -f /tmp/transport-answer.html
           cd "$FOLDER"
+          cd "$FOLDER" && php artisan tenants:list 2>&1 | tail -12
           echo "Name servers of $ROOT_DOMAIN: $(dig +short NS "$ROOT_DOMAIN" 2>/dev/null | tr '\n' ' ')"
           for host in $(uapi --output=json DomainInfo list_domains 2>/dev/null | grep -o "[a-z0-9.-]*\.$DOMAIN" | sort -u); do
-            echo "$host: DNS [$(getent ahostsv4 "$host" | awk '{print $1}' | sort -u | tr '\n' ' ')] public DNS [$(dig +short A "$host" @1.1.1.1 2>/dev/null | tr '\n' ' ')] http $(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "http://$host/login") https $(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://$host/login")"
+            echo "$host: DNS [$(getent ahostsv4 "$host" | awk '{print $1}' | sort -u | tr '\n' ' ')] public DNS [$(dig +short A "$host" @1.1.1.1 2>/dev/null | tr '\n' ' ')] http $(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "http://$host/login") https $(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://$host/login") page: $(curl -s --max-time 15 "http://$host/login" | grep -o '<title>[^<]*' | head -1) $(curl -sI --max-time 15 "http://$host/login" | grep -iE '^(server|location|x-powered-by):' | tr '\r\n' '  ')"
           done
           echo "Errors in the log:"; grep -h 'production.ERROR' storage/logs/*.log 2>/dev/null | tail -6 | cut -c1-500
           SH
