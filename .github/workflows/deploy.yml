@@ -203,7 +203,7 @@ jobs:
             printf '%s\n' "$ENV_FILE" | tr -d '\r' | ssh server "umask 077 && cat > '$REMOTE_PATH/.env'"
             echo "The .env was written from the secret TRANSPORT_ENV_FILE."
           fi
-          ssh server "PHP='$REMOTE_PHP' FOLDER='$REMOTE_PATH' DOMAIN='$DOMAIN' PANEL='$PANEL' bash -s" <<'SH'
+          ssh server "PHP='$REMOTE_PHP' FOLDER='$REMOTE_PATH' DOMAIN='$DOMAIN' ROOT_DOMAIN='$ROOT_DOMAIN' PANEL='$PANEL' bash -s" <<'SH'
           set -e
           cd "$FOLDER"
           # one call of cPanel: fails with the words of the panel, prints the token when it made one
