@@ -14,6 +14,7 @@ use App\Services\Accounts;
 use App\Services\Rates;
 use App\Services\Transport\Money;
 use Illuminate\Http\JsonResponse;
+use App\Support\WhatsApp;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -100,7 +101,19 @@ class VoucherController extends Controller
             'party' => $voucher->party(),
             'balance' => Money::balance($voucher->party_type, (int) $voucher->party_id),
             'canManage' => $request->user()->can('vouchers.manage'),
+            'waPhone' => WhatsApp::phoneOf($voucher),
         ]);
+    }
+
+    /** Opens WhatsApp with the message of the voucher written to its customer, agent or employee. */
+    public function whatsapp(Request $request): RedirectResponse
+    {
+        Gate::authorize('vouchers.view');
+        $voucher = $this->find($request);
+        abort_if($voucher->isCancelled(), 404);
+        audit('whatsapp', $voucher, $voucher->number.' → '.(WhatsApp::number(WhatsApp::phoneOf($voucher)) ?? '—'));
+
+        return redirect()->away(WhatsApp::link(WhatsApp::phoneOf($voucher), WhatsApp::voucherMessage($voucher)));
     }
 
     public function destroy(Request $request): RedirectResponse

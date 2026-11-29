@@ -56,6 +56,25 @@ class DemoFillTest extends TestCase
             $this->get('/reports/'.$report)->assertOk();
         }
 
+        // every voucher opens WhatsApp with its message, to the number of its customer or agent
+        $this->assertSame('93799112340', \App\Support\WhatsApp::number('0799 112 340'));
+        $this->assertSame('971504182290', \App\Support\WhatsApp::number('+971 50 418 2290'));
+        $this->assertNull(\App\Support\WhatsApp::number(''));
+        $receipt = \App\Models\Voucher::where('kind', 'receipt')->where('party_type', 'customer')->first();
+        $this->get('/vouchers/receipt/'.$receipt->id)->assertOk()->assertSee('/whatsapp', false);
+        $this->get('/vouchers/receipt')->assertOk()->assertSee('act-whatsapp', false);
+        $go = $this->get('/vouchers/receipt/'.$receipt->id.'/whatsapp')->assertRedirect();
+        $url = $go->headers->get('Location');
+        $this->assertStringStartsWith('https://wa.me/'.\App\Support\WhatsApp::number($receipt->party()->whatsapp).'?text=', $url);
+        $text = rawurldecode(substr($url, strpos($url, '?text=') + 6));
+        $this->assertStringContainsString('د جمع مسج', $text);
+        $this->assertStringContainsString($receipt->party()->name, $text);
+        $this->assertStringContainsString(number_format((float) $receipt->party_amount, 2), $text);
+        $this->assertStringContainsString('✅ستاسو موجوده حساب ده', $text);
+        $payment = \App\Models\Voucher::where('kind', 'payment')->where('party_type', 'agent')->first();
+        $text = rawurldecode(substr($u = $this->get('/vouchers/payment/'.$payment->id.'/whatsapp')->headers->get('Location'), strpos($u, '?text=') + 6));
+        $this->assertStringContainsString('د بنام مسج', $text);
+
         // a second run adds nothing
         $this->artisan('demo:fill', ['slug' => 'acme'])->assertSuccessful();
         $this->assertSame(10, Container::count());

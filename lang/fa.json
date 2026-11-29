@@ -3262,5 +3262,8 @@
     "to": "تا",
     "Loaded": "بارگیری",
     "on the way, :late late": "در راه، :late با تأخیر",
-    "Expense Report": "راپور مصارف"
+    "Expense Report": "راپور مصارف",
+    "Send on WhatsApp": "ارسال در واتساپ",
+    "Send to :phone": "ارسال به :phone",
+    "No WhatsApp number: choose the chat in WhatsApp": "شماره واتساپ ثبت نیست: چت را در واتساپ انتخاب کنید"
 }

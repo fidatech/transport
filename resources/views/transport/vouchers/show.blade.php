@@ -16,6 +16,9 @@
 @section('content')
 @unless ($print)
     <x-page-header :title="$name.' '.$v->number" :icon="$v->kind === 'receipt' ? 'arrow-down' : 'arrow-up'" :crumbs="[[__($v->kind === 'receipt' ? 'Receipt Vouchers' : 'Payment Vouchers'), route('vouchers.index', ['kind' => $v->kind])], [$v->number]]">
+        @unless ($v->isCancelled())
+            <a class="btn btn-whatsapp" href="{{ route('vouchers.whatsapp', ['kind' => $v->kind, 'id' => $v->id]) }}" target="_blank" rel="noopener" title="{{ $waPhone ? __('Send to :phone', ['phone' => $waPhone]) : __('No WhatsApp number: choose the chat in WhatsApp') }}"><x-icon name="whatsapp" class="me-1" /> {{ __('WhatsApp') }}</a>
+        @endunless
         <a class="btn btn-primary" href="{{ request()->fullUrlWithQuery(['print' => 1]) }}" target="_blank" rel="noopener"><x-icon name="print" class="me-1" /> {{ __('Print') }}</a>
         @if ($canManage && ! $v->isCancelled())
             <form method="POST" action="{{ route('vouchers.destroy', ['kind' => $v->kind, 'id' => $v->id]) }}" data-confirm="{{ __('Cancel this? It stays on the list, crossed out.') }}" data-confirm-ok="{{ __('Cancel it') }}">@csrf @method('DELETE')<button class="btn btn-outline-danger" type="submit"><x-icon name="ban" class="me-1" /> {{ __('Cancel') }}</button></form>

@@ -3262,5 +3262,8 @@
     "to": "تر",
     "Loaded": "بار شوی",
     "on the way, :late late": "په لاره کې، :late ځنډېدلي",
-    "Expense Report": "د لګښتونو راپور"
+    "Expense Report": "د لګښتونو راپور",
+    "Send on WhatsApp": "په واټساپ کې لېږل",
+    "Send to :phone": ":phone ته لېږل",
+    "No WhatsApp number: choose the chat in WhatsApp": "د واټساپ شمېره نشته: چټ په واټساپ کې وټاکئ"
 }

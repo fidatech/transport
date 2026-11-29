@@ -291,6 +291,7 @@ Route::middleware('tenant')->group(function () use ($crud, $paper) {
         Route::get('vouchers/{kind}/create', [VoucherController::class, 'create'])->name('vouchers.create')->whereIn('kind', ['receipt', 'payment']);
         Route::post('vouchers/{kind}', [VoucherController::class, 'store'])->name('vouchers.store')->whereIn('kind', ['receipt', 'payment']);
         Route::get('vouchers/{kind}/{id}', [VoucherController::class, 'show'])->name('vouchers.show')->whereIn('kind', ['receipt', 'payment'])->whereNumber('id');
+        Route::get('vouchers/{kind}/{id}/whatsapp', [VoucherController::class, 'whatsapp'])->name('vouchers.whatsapp')->whereIn('kind', ['receipt', 'payment'])->whereNumber('id');
         Route::delete('vouchers/{kind}/{id}', [VoucherController::class, 'destroy'])->name('vouchers.destroy')->whereIn('kind', ['receipt', 'payment'])->whereNumber('id');
         Route::get('party-accounts', [VoucherController::class, 'parties'])->name('vouchers.parties');
         $paper('opening-balances', OpeningBalanceController::class, 'opening-balances');

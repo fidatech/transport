@@ -1257,3 +1257,8 @@ th.text-end .rp-sort { flex-direction: row-reverse; }
 .paper-body .rp-table thead th { white-space: normal !important; }
 .paper-body .rp-margin-bar, .paper-body .rp-bal-bar, .paper-body .rp-share-cell .rp-share-bar { display: none !important; }
 .paper-body .rp-table .badge { padding: 0; background: none !important; color: inherit !important; font-weight: 600; }
+
+/* WhatsApp: the green of the brand, dark enough for white text (4.5:1) */
+.btn-whatsapp { --bs-btn-color: #fff; --bs-btn-bg: #128c4a; --bs-btn-border-color: #128c4a; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #0e7a40; --bs-btn-hover-border-color: #0e7a40; --bs-btn-active-bg: #0b6635; --bs-btn-active-border-color: #0b6635; --bs-btn-active-color: #fff; }
+.btn-act.act-whatsapp { display: inline-grid; place-items: center; background: rgba(18, 140, 74, .12); color: #0e7a40; }
+.btn-act.act-whatsapp:hover { background: #128c4a; color: #fff; }
