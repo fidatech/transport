@@ -247,7 +247,7 @@
                         <tr class="{{ $x->isCancelled() ? 'text-decoration-line-through text-muted' : '' }}">
                             <td class="text-nowrap">{{ $x->number }}</td><td class="text-nowrap">{{ fmt_date($x->date) }}</td><td>{{ $x->category->label() }}</td>
                             <td>{{ $x->payerLabel() }}</td><td>{{ $x->description }}</td>
-                            <td class="text-end text-nowrap" dir="ltr">{{ money($x->amount, $x->currency->code) }}</td><td class="text-end text-nowrap" dir="ltr">{{ money($x->base_amount) }}</td>
+                            <td class="text-end text-nowrap amt-out" dir="ltr">{{ money($x->amount, $x->currency->code) }}</td><td class="text-end text-nowrap amt-out" dir="ltr">{{ money($x->base_amount) }}</td>
                             <td class="text-end no-print">
                                 @if ($canCost && ! $x->isCancelled())
                                     <form method="POST" action="{{ route('container-costs.destroy', ['id' => $x->id]) }}" class="d-inline" data-confirm="{{ __('Cancel this? It stays on the list, crossed out.') }}" data-confirm-ok="{{ __('Cancel it') }}">@csrf @method('DELETE')<x-act kind="cancel" /></form>

@@ -43,7 +43,7 @@ return [
         ['label' => 'Receipt Vouchers', 'route' => 'vouchers.index', 'params' => ['kind' => 'receipt'], 'active' => 'vouchers.*', 'can' => 'vouchers.view'],
         ['label' => 'Payment Vouchers', 'route' => 'vouchers.index', 'params' => ['kind' => 'payment'], 'active' => 'vouchers.*', 'can' => 'vouchers.view'],
         ['label' => 'Office Expenses', 'route' => 'expenses.index', 'active' => 'expenses.*', 'can' => 'expenses.view'],
-        ['label' => 'Cash, Bank & Sarafi Accounts', 'route' => 'accounts.index', 'active' => 'accounts.*', 'can' => 'accounts.view'],
+        ['label' => 'Cash & Bank Accounts', 'route' => 'accounts.index', 'active' => 'accounts.*', 'can' => 'accounts.view'],
         ['label' => 'Treasury Summary', 'route' => 'treasury.index', 'can' => 'accounts.view'],
         ['label' => 'Journal (Roznamcha)', 'route' => 'journal.index', 'active' => 'journal.*', 'can' => 'journal.view'],
         ['label' => 'Opening Balances', 'route' => 'opening-balances.index', 'active' => 'opening-balances.*', 'can' => 'vouchers.view'],

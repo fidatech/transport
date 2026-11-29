@@ -51,8 +51,8 @@ class ContainerCostController extends PaperController
             'Container' => fn (ContainerExpense $e) => $e->container->label(),
             'Expense' => fn (ContainerExpense $e) => $e->category->label(),
             'Paid by' => fn (ContainerExpense $e) => $e->payerLabel(),
-            'Amount' => fn (ContainerExpense $e) => money($e->amount, $e->currency->code),
-            'Value in USD' => fn (ContainerExpense $e) => money($e->base_amount, 'USD'),
+            'Amount' => fn (ContainerExpense $e) => money_tone($e->amount, $e->currency->code, 'out'),
+            'Value in USD' => fn (ContainerExpense $e) => money_tone($e->base_amount, 'USD', 'out'),
             'Details' => fn (ContainerExpense $e) => $e->description,
         ];
     }

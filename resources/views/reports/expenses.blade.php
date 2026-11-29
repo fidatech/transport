@@ -11,7 +11,7 @@
         foreach ($rows as $row) {
             $pct = Num::isPositive($total) ? round((float) Num::div($row['amount'], $total) * 100, 1) : 0;
             $html .= '<tr><td>'.e($row['label']).'</td><td class="text-end">'.e($row['count']).'</td>'.($withAgent ? '<td class="text-end" dir="ltr">'.e(money($row['by_agent'])).'</td>' : '')
-                .'<td class="text-end fw-semibold" dir="ltr">'.e(money($row['amount'])).'</td><td class="rp-share-cell" data-v="'.$pct.'"><span class="rp-share-bar" role="img" aria-label="'.$pct.'%"><span style="width:'.$pct.'%"></span></span><span class="small text-muted" dir="ltr">'.$pct.'%</span></td></tr>';
+                .'<td class="text-end fw-semibold amt-out" dir="ltr">'.e(money($row['amount'])).'</td><td class="rp-share-cell" data-v="'.$pct.'"><span class="rp-share-bar" role="img" aria-label="'.$pct.'%"><span style="width:'.$pct.'%"></span></span><span class="small text-muted" dir="ltr">'.$pct.'%</span></td></tr>';
         }
         return $html;
     };

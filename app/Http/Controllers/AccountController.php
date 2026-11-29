@@ -29,7 +29,7 @@ class AccountController extends CrudController
 
     protected string $permission = 'accounts';
 
-    protected string $title = 'Cash, Bank & Sarafi Accounts';
+    protected string $title = 'Cash & Bank Accounts';
 
     protected string $singular = 'Account';
 
@@ -55,7 +55,9 @@ class AccountController extends CrudController
     {
         return Account::query()
             ->where('branch_id', viewed_branch()?->id)
-            ->when($request->query('category'), fn ($q, $id) => $q->where('account_category_id', $id))
+            // the page opens on the money of the company (cash, bank, sarafi); "All accounts" or a group shows the rest
+            ->when(! $request->query('category'), fn ($q) => $q->whereIn('account_category_id', AccountCategory::whereIn('key', ['cash', 'bank', 'sarafi'])->pluck('id')))
+            ->when(is_numeric($request->query('category')), fn ($q) => $q->where('account_category_id', $request->query('category')))
             ->when($request->query('currency'), fn ($q, $id) => $q->where('currency_id', $id));
     }
 
@@ -63,7 +65,7 @@ class AccountController extends CrudController
     {
         $filters = [
             ['name' => 'category', 'label' => __('Group'), 'value' => $request->query('category'),
-                'options' => AccountCategory::orderBy('sort')->get()->mapWithKeys(fn (AccountCategory $c) => [$c->id => $c->label()])->all()],
+                'options' => ['all' => __('All accounts')] + AccountCategory::orderBy('sort')->get()->mapWithKeys(fn (AccountCategory $c) => [$c->id => $c->label()])->all()],
             ['name' => 'currency', 'label' => __('Currency'), 'value' => $request->query('currency'),
                 'options' => Currency::active()->orderBy('sort')->pluck('code', 'id')->all()],
         ];
@@ -106,8 +108,8 @@ class AccountController extends CrudController
             'Name' => fn (Account $a) => $a->label().($a->code ? ' · '.$a->code : ''),
             'Group' => fn (Account $a) => $a->category->label(),
             'Currency' => fn (Account $a) => $a->currency->code,
-            'Balance' => fn (Account $a) => money($a->total?->balance ?? 0),
-            'Value in USD' => fn (Account $a) => money($a->total?->base_balance ?? 0),
+            'Balance' => fn (Account $a) => money_tone($a->total?->balance ?? 0),
+            'Value in USD' => fn (Account $a) => money_tone($a->total?->base_balance ?? 0),
             'In use' => fn (Account $a) => $a->is_active ? __('Yes') : __('No'),
         ];
     }

@@ -35,8 +35,8 @@ class ExpenseController extends PaperController
             'Date' => fn (Expense $e) => fmt_date($e->date),
             'Expense category' => fn (Expense $e) => $e->category->label(),
             'Details' => fn (Expense $e) => $e->description,
-            'Amount' => fn (Expense $e) => money($e->amount, $e->currency->code),
-            'Value in USD' => fn (Expense $e) => money($e->base_amount),
+            'Amount' => fn (Expense $e) => money_tone($e->amount, $e->currency->code, 'out'),
+            'Value in USD' => fn (Expense $e) => money_tone($e->base_amount, null, 'out'),
             'Paid from' => fn (Expense $e) => $e->paidAccount->label(),
             'User' => fn (Expense $e) => $e->creator?->name,
         ];

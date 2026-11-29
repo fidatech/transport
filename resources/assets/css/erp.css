@@ -1268,3 +1268,9 @@ th.text-end .rp-sort { flex-direction: row-reverse; }
 .amt-out { color: #c62828 !important; }
 [data-bs-theme="dark"] .amt-in { color: #7aa7ff !important; }
 [data-bs-theme="dark"] .amt-out { color: #ff8a80 !important; }
+/* balances: above zero green, below zero red, zero grey; a cancelled row stays grey */
+.amt-pos { color: #15803d !important; font-weight: 600; }
+.amt-zero { color: var(--muted) !important; }
+.amt-out, .amt-in { font-weight: 600; }
+[data-bs-theme="dark"] .amt-pos { color: #5fd38d !important; }
+tr.text-muted .amt-out, tr.text-muted .amt-in, tr.text-muted .amt-pos { color: var(--muted) !important; }

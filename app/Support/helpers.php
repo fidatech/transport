@@ -193,3 +193,21 @@ if (! function_exists('human_size')) {
     }
 }
 
+
+if (! function_exists('money_tone')) {
+    /**
+     * An amount in a table cell with its colour: 'out' red (expenses, money out), 'in' blue (money in),
+     * or 'sign' green above zero, red below and grey at zero (balances). Returns HTML, so {{ }} shows it.
+     */
+    function money_tone(string|int|float|null $amount, ?string $currency = null, string $tone = 'sign'): \Illuminate\Support\HtmlString
+    {
+        $value = (string) ($amount ?? 0);
+        $class = match ($tone) {
+            'out' => 'amt-out',
+            'in' => 'amt-in',
+            default => \App\Support\Num::isZero($value) ? 'amt-zero' : (\App\Support\Num::isNegative($value) ? 'amt-out' : 'amt-pos'),
+        };
+
+        return new \Illuminate\Support\HtmlString('<span class="'.$class.'" dir="ltr">'.e(money($value, $currency)).'</span>');
+    }
+}
