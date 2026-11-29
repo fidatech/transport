@@ -29,7 +29,7 @@ class AccountController extends CrudController
 
     protected string $permission = 'accounts';
 
-    protected string $title = 'Accounts';
+    protected string $title = 'Cash, Bank & Sarafi Accounts';
 
     protected string $singular = 'Account';
 

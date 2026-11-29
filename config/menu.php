@@ -25,53 +25,53 @@ return [
     ['label' => 'Containers', 'icon' => 'truck', 'children' => [
         ['label' => 'All Containers', 'route' => 'containers.index', 'active' => 'containers.*', 'can' => 'containers.view'],
         ['label' => 'New Container', 'route' => 'containers.create', 'can' => 'containers.manage'],
-        ['label' => 'Tracking Board', 'route' => 'tracking.index', 'can' => 'containers.view'],
+        ['label' => 'Shipment Tracking', 'route' => 'tracking.index', 'can' => 'containers.view'],
         ['label' => 'Container Expenses', 'route' => 'container-costs.index', 'active' => 'container-costs.*', 'can' => 'container_costs.view'],
     ]],
 
     ['label' => 'Customers', 'icon' => 'users', 'children' => [
-        ['label' => 'Customers', 'route' => 'customers.index', 'active' => 'customers.*', 'can' => 'customers.view'],
+        ['label' => 'All Customers', 'route' => 'customers.index', 'active' => 'customers.*', 'can' => 'customers.view'],
         ['label' => 'Customer Balances', 'route' => 'reports.show', 'params' => ['report' => 'customers'], 'can' => 'reports.view'],
     ]],
 
     ['label' => 'Agents', 'icon' => 'handshake', 'children' => [
-        ['label' => 'Agents', 'route' => 'agents.index', 'active' => 'agents.*', 'can' => 'agents.view'],
+        ['label' => 'All Agents', 'route' => 'agents.index', 'active' => 'agents.*', 'can' => 'agents.view'],
         ['label' => 'Agent Balances', 'route' => 'reports.show', 'params' => ['report' => 'agents'], 'can' => 'reports.view'],
     ]],
 
-    ['label' => 'Cash', 'icon' => 'money-bill-wave', 'children' => [
-        ['label' => 'Receipts (money in)', 'route' => 'vouchers.index', 'params' => ['kind' => 'receipt'], 'active' => 'vouchers.*', 'can' => 'vouchers.view'],
-        ['label' => 'Payments (money out)', 'route' => 'vouchers.index', 'params' => ['kind' => 'payment'], 'active' => 'vouchers.*', 'can' => 'vouchers.view'],
-        ['label' => 'Treasury', 'route' => 'treasury.index', 'can' => 'accounts.view'],
-        ['label' => 'Roznamcha', 'route' => 'journal.index', 'active' => 'journal.*', 'can' => 'journal.view'],
-        ['label' => 'Cash, Bank & Sarafi Accounts', 'route' => 'accounts.index', 'active' => 'accounts.*', 'can' => 'accounts.view'],
+    ['label' => 'Finance', 'icon' => 'money-bill-wave', 'children' => [
+        ['label' => 'Receipt Vouchers', 'route' => 'vouchers.index', 'params' => ['kind' => 'receipt'], 'active' => 'vouchers.*', 'can' => 'vouchers.view'],
+        ['label' => 'Payment Vouchers', 'route' => 'vouchers.index', 'params' => ['kind' => 'payment'], 'active' => 'vouchers.*', 'can' => 'vouchers.view'],
         ['label' => 'Office Expenses', 'route' => 'expenses.index', 'active' => 'expenses.*', 'can' => 'expenses.view'],
+        ['label' => 'Cash, Bank & Sarafi Accounts', 'route' => 'accounts.index', 'active' => 'accounts.*', 'can' => 'accounts.view'],
+        ['label' => 'Treasury Summary', 'route' => 'treasury.index', 'can' => 'accounts.view'],
+        ['label' => 'Journal (Roznamcha)', 'route' => 'journal.index', 'active' => 'journal.*', 'can' => 'journal.view'],
         ['label' => 'Opening Balances', 'route' => 'opening-balances.index', 'active' => 'opening-balances.*', 'can' => 'vouchers.view'],
         ['label' => 'Exchange Rates', 'route' => 'rates.index', 'can' => 'currencies.view'],
     ]],
 
-    ['label' => 'Warehouses', 'icon' => 'warehouse', 'badge' => 'grns', 'children' => [
-        ['label' => 'GRNs', 'route' => 'grns.index', 'active' => 'grns.*', 'can' => 'grn.view', 'badge' => 'grns'],
+    ['label' => 'Warehouse', 'icon' => 'warehouse', 'badge' => 'grns', 'children' => [
+        ['label' => 'Goods Release Notes (GRN)', 'route' => 'grns.index', 'active' => 'grns.*', 'can' => 'grn.view', 'badge' => 'grns'],
         ['label' => 'New GRN', 'route' => 'grns.create', 'can' => 'grn.manage'],
         ['label' => 'Delivery Notes (DN)', 'route' => 'dns.index', 'active' => 'dns.*', 'can' => 'grn.view'],
-        ['label' => 'Warehouse Stock', 'route' => 'stock.index', 'can' => 'warehouse.view'],
-        ['label' => 'Warehouses', 'route' => 'warehouses.index', 'active' => 'warehouses.*', 'can' => 'warehouse.view'],
+        ['label' => 'Stock on Hand', 'route' => 'stock.index', 'can' => 'warehouse.view'],
+        ['label' => 'All Warehouses', 'route' => 'warehouses.index', 'active' => 'warehouses.*', 'can' => 'warehouse.view'],
     ]],
 
     ['label' => 'Human Resources', 'icon' => 'user-tie', 'children' => [
-        ['label' => 'Designations', 'route' => 'designations.index', 'active' => 'designations.*', 'can' => 'hr.view'],
         ['label' => 'Employees', 'route' => 'employees.index', 'active' => 'employees.*', 'can' => 'hr.view'],
-        ['label' => 'Monthly Attendance', 'route' => 'attendance.index', 'active' => 'attendance.*', 'can' => 'hr.view'],
-        ['label' => 'Leave Management', 'route' => 'leaves.index', 'active' => 'leaves.*', 'can' => 'hr.view'],
+        ['label' => 'Attendance', 'route' => 'attendance.index', 'active' => 'attendance.*', 'can' => 'hr.view'],
+        ['label' => 'Leave Requests', 'route' => 'leaves.index', 'active' => 'leaves.*', 'can' => 'hr.view'],
         ['label' => 'Payroll', 'route' => 'payroll.index', 'active' => 'payroll.*', 'can' => 'hr.view'],
         ['label' => 'Payslips', 'route' => 'payslips.index', 'active' => 'payslips.*', 'can' => 'hr.view'],
+        ['label' => 'Designations', 'route' => 'designations.index', 'active' => 'designations.*', 'can' => 'hr.view'],
     ]],
 
     ['label' => 'Reports', 'icon' => 'chart-column', 'children' => [
-        ['label' => 'All Reports', 'route' => 'reports.index', 'can' => 'reports.view'],
+        ['label' => 'Report Center', 'route' => 'reports.index', 'can' => 'reports.view'],
         ['label' => 'Container Profit & Loss', 'route' => 'reports.show', 'params' => ['report' => 'container-pl'], 'can' => 'reports.view'],
-        ['label' => 'Balance Sheet', 'route' => 'reports.show', 'params' => ['report' => 'balance-sheet'], 'can' => 'reports.view'],
         ['label' => 'Income Statement', 'route' => 'reports.show', 'params' => ['report' => 'income-statement'], 'can' => 'reports.view'],
+        ['label' => 'Balance Sheet', 'route' => 'reports.show', 'params' => ['report' => 'balance-sheet'], 'can' => 'reports.view'],
         ['label' => 'Trial Balance', 'route' => 'reports.trial', 'can' => 'reports.view'],
     ]],
 
@@ -81,7 +81,7 @@ return [
         ['label' => 'Fixed Assets', 'route' => 'assets.index', 'active' => 'assets.*', 'can' => 'assets.view'],
         ['label' => 'Depreciation', 'route' => 'depreciation.index', 'active' => 'depreciation.*', 'can' => 'assets.view'],
         ['label' => 'Shareholders', 'route' => 'shareholders.index', 'active' => 'shareholders.*', 'can' => 'capital.view'],
-        ['label' => 'Capital', 'route' => 'capital.index', 'active' => 'capital.*', 'can' => 'capital.view'],
+        ['label' => 'Capital Transactions', 'route' => 'capital.index', 'active' => 'capital.*', 'can' => 'capital.view'],
         ['label' => 'Branch Funding', 'route' => 'funding.index', 'active' => 'funding.*', 'can' => 'capital.view'],
         ['label' => 'Profit Distribution', 'route' => 'distributions.index', 'active' => 'distributions.*', 'can' => 'capital.view'],
     ]],
@@ -95,12 +95,12 @@ return [
         ['label' => 'Audit Log', 'route' => 'audit.index', 'can' => 'audit.view'],
     ]],
 
-    ['label' => 'Configurations', 'icon' => 'gear', 'children' => [
-        ['label' => 'System Settings', 'route' => 'settings.index', 'active' => 'settings.*', 'can' => 'settings.view'],
+    ['label' => 'Settings', 'icon' => 'gear', 'children' => [
+        ['label' => 'General Settings', 'route' => 'settings.index', 'active' => 'settings.*', 'can' => 'settings.view'],
         ['label' => 'Currencies', 'route' => 'currencies.index', 'active' => 'currencies.*', 'can' => 'currencies.view'],
         ['label' => 'Expense Categories', 'route' => 'expense-categories.index', 'active' => 'expense-categories.*', 'can' => 'accounts.view'],
-        ['label' => 'Ports & Borders', 'route' => 'ports.index', 'active' => 'ports.*', 'can' => 'setup.view'],
-        ['label' => 'Routes', 'route' => 'routes.index', 'active' => 'routes.*', 'can' => 'setup.view'],
+        ['label' => 'Ports & Border Crossings', 'route' => 'ports.index', 'active' => 'ports.*', 'can' => 'setup.view'],
+        ['label' => 'Shipping Routes', 'route' => 'routes.index', 'active' => 'routes.*', 'can' => 'setup.view'],
         ['label' => 'Consignees & Notify Parties', 'route' => 'parties.index', 'active' => 'parties.*', 'can' => 'setup.view'],
     ]],
 

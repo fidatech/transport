@@ -18,7 +18,7 @@ class ExpenseController extends PaperController
 
     protected string $permission = 'expenses';
 
-    protected string $title = 'Expenses';
+    protected string $title = 'Office Expenses';
 
     protected string $singular = 'Expense';
 

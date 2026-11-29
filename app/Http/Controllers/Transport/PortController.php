@@ -15,7 +15,7 @@ class PortController extends CrudController
 
     protected string $permission = 'setup';
 
-    protected string $title = 'Ports & Borders';
+    protected string $title = 'Ports & Border Crossings';
 
     protected string $singular = 'Port';
 

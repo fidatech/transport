@@ -1020,6 +1020,68 @@
     };
     var cardifyAll = function () { $$('.app-content table.table').forEach(ERP.cardify); };
 
+    // ------------------------------------------- reports: filters, sorting, finding
+    // A filter form with data-auto-submit shows the report as soon as a list is changed.
+    $$('form[data-auto-submit]').forEach(function (form) {
+        form.addEventListener('change', function (e) {
+            if (e.target.matches('select')) form.requestSubmit ? form.requestSubmit() : form.submit();
+        });
+    });
+    // A button with data-toggle-class="x" data-target="#t" switches class x on #t (columns shown or hidden).
+    $$('[data-toggle-class]').forEach(function (btn) {
+        var target = $(btn.getAttribute('data-target'));
+        if (!target) return;
+        btn.addEventListener('click', function () {
+            var on = target.classList.toggle(btn.getAttribute('data-toggle-class'));
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            btn.classList.toggle('active', on);
+        });
+    });
+    // <input data-find="#table"> hides the rows that do not hold what is typed.
+    $$('input[data-find]').forEach(function (input) {
+        var table = $(input.getAttribute('data-find'));
+        if (!table) return;
+        input.addEventListener('input', function () {
+            var q = input.value.trim().toLowerCase();
+            $$('tbody > tr', table).forEach(function (tr) { tr.hidden = q !== '' && tr.textContent.toLowerCase().indexOf(q) === -1; });
+        });
+    });
+    // <table data-sortable>: a click on a column head sorts the rows by it (again: the other way).
+    // A cell may give the value to sort by in data-v; otherwise its number, or its text.
+    var cellValue = function (td) {
+        if (!td) return '';
+        if (td.hasAttribute('data-v')) { var v = td.getAttribute('data-v'); return v !== '' && !isNaN(v) ? parseFloat(v) : v; }
+        var text = td.textContent.trim();
+        var num = text.replace(/[,\s%]/g, '').replace(/[A-Z]{3}$/, '').replace(/^[A-Z]{3}/, '');
+        return num !== '' && !isNaN(num) ? parseFloat(num) : text.toLowerCase();
+    };
+    $$('table[data-sortable]').forEach(function (table) {
+        var heads = $$('thead th', table);
+        heads.forEach(function (th, col) {
+            if (!th.textContent.trim() || th.classList.contains('no-sort')) return;
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'rp-sort';
+            while (th.firstChild) btn.appendChild(th.firstChild);
+            btn.insertAdjacentHTML('beforeend', '<span class="rp-sort-mark" aria-hidden="true"></span>');
+            th.appendChild(btn);
+            th.setAttribute('aria-sort', 'none');
+            btn.addEventListener('click', function () {
+                var dir = th.getAttribute('aria-sort') === 'descending' ? 'ascending' : 'descending';
+                heads.forEach(function (h) { if (h !== th && h.hasAttribute('aria-sort')) h.setAttribute('aria-sort', 'none'); });
+                th.setAttribute('aria-sort', dir);
+                var body = table.tBodies[0];
+                var rows = Array.prototype.slice.call(body.rows).filter(function (r) { return r.cells.length > 1; });
+                rows.sort(function (a, b) {
+                    var x = cellValue(a.cells[col]), y = cellValue(b.cells[col]);
+                    var c = (typeof x === 'number' && typeof y === 'number') ? x - y : String(x).localeCompare(String(y));
+                    return dir === 'ascending' ? c : -c;
+                });
+                rows.forEach(function (r) { body.appendChild(r); });
+            });
+        });
+    });
+
     // ------------------------------------------- accessible names the markup left out
     // A label written above its field without for="" is tied to it; a select or field with no label
     // at all takes its placeholder or first option as its name; an empty column head (the buttons)

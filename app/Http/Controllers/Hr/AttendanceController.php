@@ -18,7 +18,7 @@ class AttendanceController extends CrudController
 
     protected string $permission = 'hr';
 
-    protected string $title = 'Attendance of the month';
+    protected string $title = 'Attendance';
 
     protected string $singular = 'Attendance';
 

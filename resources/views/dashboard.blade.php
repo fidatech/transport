@@ -68,7 +68,7 @@
 
 {{-- containers by status --}}
 <div class="card mb-3">
-    <div class="card-header d-flex justify-content-between align-items-center"><h2 class="h5 card-title mb-0">{{ __('Containers by status') }}</h2><a class="small" href="{{ route('tracking.index') }}">{{ __('Tracking Board') }} →</a></div>
+    <div class="card-header d-flex justify-content-between align-items-center"><h2 class="h5 card-title mb-0">{{ __('Containers by status') }}</h2><a class="small" href="{{ route('tracking.index') }}">{{ __('Shipment Tracking') }} →</a></div>
     <div class="card-body">
         <div class="dc-stats">
             @foreach (Container::STATUSES as $key => $label)

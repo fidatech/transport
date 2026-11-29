@@ -14,7 +14,7 @@ class RouteController extends CrudController
 
     protected string $permission = 'setup';
 
-    protected string $title = 'Routes';
+    protected string $title = 'Shipping Routes';
 
     protected string $singular = 'Route';
 

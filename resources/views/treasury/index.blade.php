@@ -1,7 +1,7 @@
 @extends(request()->boolean('print') ? 'layouts.print' : 'layouts.app', ['title' => __('Treasury')])
 
 @section('content')
-<x-page-header :title="__('Treasury')" icon="vault" :subtitle="($all ? __('All branches together') : $shown->name).' · '.fmt_date(today_iso())">
+<x-page-header :title="__('Treasury Summary')" icon="vault" :subtitle="($all ? __('All branches together') : $shown->name).' · '.fmt_date(today_iso())">
     <a class="btn btn-outline-soft" href="{{ request()->fullUrlWithQuery(['print' => 1]) }}" target="_blank" rel="noopener"><x-icon name="print" class="me-1" /> {{ __('Print') }}</a>
 </x-page-header>
 

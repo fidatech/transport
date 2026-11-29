@@ -3,9 +3,9 @@
 @php use App\Models\Grn; @endphp
 
 @section('content')
-<x-page-header :title="__('GRNs')" icon="file-export" :subtitle="__('The office issues a GRN; the warehouse manager hands the goods over against it.')">
+<x-page-header :title="__('Goods Release Notes (GRN)')" icon="file-export" :subtitle="__('The office issues a GRN; the warehouse manager hands the goods over against it.')">
     <a class="btn btn-outline-soft" href="{{ route('dns.index') }}"><x-icon name="truck" class="me-1" /> {{ __('Delivery Notes (DN)') }}</a>
-    <a class="btn btn-outline-soft" href="{{ route('stock.index') }}"><x-icon name="boxes-stacked" class="me-1" /> {{ __('Warehouse Stock') }}</a>
+    <a class="btn btn-outline-soft" href="{{ route('stock.index') }}"><x-icon name="boxes-stacked" class="me-1" /> {{ __('Stock on Hand') }}</a>
     @if ($canIssue)<a class="btn btn-primary" href="{{ route('grns.create') }}"><x-icon name="plus" class="me-1" /> {{ __('New GRN') }}</a>@endif
 </x-page-header>
 

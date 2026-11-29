@@ -1,4 +1,4 @@
-@extends('layouts.app', ['title' => __($kind === 'receipt' ? 'New Receipt' : 'New Payment')])
+@extends('layouts.app', ['title' => __($kind === 'receipt' ? 'New Receipt Voucher' : 'New Payment Voucher')])
 
 @php
     use App\Models\Voucher;
@@ -16,7 +16,7 @@
 @endphp
 
 @section('content')
-<x-page-header :title="__($kind === 'receipt' ? 'New Receipt' : 'New Payment')" :icon="$kind === 'receipt' ? 'arrow-down' : 'arrow-up'" :crumbs="[[__($kind === 'receipt' ? 'Receipts (money in)' : 'Payments (money out)'), route('vouchers.index', ['kind' => $kind])], [__('New')]]"
+<x-page-header :title="__($kind === 'receipt' ? 'New Receipt Voucher' : 'New Payment Voucher')" :icon="$kind === 'receipt' ? 'arrow-down' : 'arrow-up'" :crumbs="[[__($kind === 'receipt' ? 'Receipt Vouchers' : 'Payment Vouchers'), route('vouchers.index', ['kind' => $kind])], [__('New')]]"
     :subtitle="$kind === 'receipt' ? __('Money comes in. It is a credit on the account of who paid.') : __('Money goes out. It is a debit on the account of who is paid.')" />
 
 <form method="POST" action="{{ route('vouchers.store', ['kind' => $kind]) }}" class="card" data-rates="{{ $ratesJson }}" data-base="{{ $usd->id }}">

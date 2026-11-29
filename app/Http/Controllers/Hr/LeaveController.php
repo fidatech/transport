@@ -19,7 +19,7 @@ class LeaveController extends CrudController
 
     protected string $permission = 'hr';
 
-    protected string $title = 'Leave';
+    protected string $title = 'Leave Requests';
 
     protected string $singular = 'Leave';
 

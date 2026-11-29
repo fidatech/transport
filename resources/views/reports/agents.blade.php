@@ -2,34 +2,41 @@
 @php use App\Support\Num; @endphp
 @section('doc')<h2>{{ $title }}</h2><div>{{ $scopeLabel }}</div><div>{{ fmt_date(today_iso()) }}</div>@endsection
 
+@section('filters')
+    <div class="rp-field"><label class="form-label small mb-1" for="rf-which">{{ __('Show') }}</label>
+        <select class="form-select" id="rf-which" name="which" data-plain>
+            <option value="debtors" @selected($which === 'debtors')>{{ __('Owe the company') }}</option>
+            <option value="creditors" @selected($which === 'creditors')>{{ __('The company owes them') }}</option>
+            <option value="all" @selected($which === 'all')>{{ __('All') }}</option>
+        </select></div>
+@endsection
+
 @section('content')
+@php $top = (float) $rows->max(fn ($r) => abs((float) $r['base'])); @endphp
 @include('reports._head', ['subtitle' => fmt_date(today_iso())])
+@include('reports._filters', ['dates' => false])
+
+@include('reports._stats', ['stats' => [
+    [__('Owe the company'), money($debit), 'warning', null],
+    [__('The company owes them'), money($credit), 'danger', null],
+    [__('Net balance'), money(Num::sub($debit, $credit)), null, __('more than zero: owed to the company')],
+    [__('Agents'), (string) $rows->count(), null, __('in this list')],
+]])
+
 <div class="card"><div class="card-body">
-    <form method="GET" class="row g-2 align-items-end mb-3 no-print">
-        @if (! empty($branches))<div class="col-12 col-md-auto"><label class="form-label small mb-1">{{ __('Branch') }}</label><select class="form-select" name="branch" data-plain>@foreach ($branches as $id => $name)<option value="{{ $id }}" @selected((string) $chosen === (string) $id)>{{ $name }}</option>@endforeach</select></div>@endif
-        <div class="col-auto"><label class="form-label small mb-1">{{ __('Show') }}</label>
-            <select class="form-select" name="which" data-plain>
-                <option value="debtors" @selected($which === 'debtors')>{{ __('Owe the company') }}</option>
-                <option value="creditors" @selected($which === 'creditors')>{{ __('The company owes them') }}</option>
-                <option value="all" @selected($which === 'all')>{{ __('All') }}</option>
-            </select></div>
-        <div class="col-auto"><button class="btn btn-light-secondary" type="submit">{{ __('Show') }}</button></div>
-    </form>
-    <div class="ct-money mb-3" style="grid-template-columns:repeat(2,1fr)">
-        <div><small>{{ __('Owe the company') }}</small><strong dir="ltr">{{ money($debit) }}</strong></div>
-        <div><small>{{ __('The company owes them') }}</small><strong dir="ltr">{{ money($credit) }}</strong></div>
-    </div>
-    <table class="table table-hover w-100">
+    <div class="rp-find no-print"><x-icon name="magnifying-glass" /><input type="search" class="form-control" placeholder="{{ __('Find by name, code or phone') }}" aria-label="{{ __('Find by name, code or phone') }}" data-find="#party-table"></div>
+    <table class="table table-hover w-100 rp-table" id="party-table" data-sortable>
         <thead><tr><th>{{ __('Code') }}</th><th>{{ __('Name') }}</th><th>{{ __('Phone') }}</th><th>{{ __('By currency') }}</th><th class="text-end">{{ __('Balance (USD)') }}</th><th class="no-print"></th></tr></thead>
         <tbody>
             @forelse ($rows as $r)
+                @php $w = $top > 0 ? round(abs((float) $r['base']) / $top * 100) : 0; @endphp
                 <tr>
-                    <td>{{ $r['party']->code }}</td>
-                    <td><a href="{{ route('agents.show', ['id' => $r['party']->id]) }}">{{ $r['party']->name }}</a></td>
+                    <td class="text-nowrap">{{ $r['party']->code }}</td>
+                    <td><a class="fw-semibold" href="{{ route('agents.show', ['id' => $r['party']->id]) }}">{{ $r['party']->name }}</a>@if ($r['party']->company)<div class="small text-muted">{{ $r['party']->company }}</div>@endif</td>
                     <td dir="ltr">{{ $r['party']->phone }}</td>
-                    <td class="small" dir="ltr">@foreach ($r['currencies'] as $code => $amount){{ $code }} {{ money($amount) }}@if (! $loop->last) · @endif @endforeach</td>
-                    <td class="text-end fw-semibold {{ Num::isPositive($r['base']) ? 'text-danger' : 'text-success' }}" dir="ltr">{{ money($r['base']) }}</td>
-                    <td class="text-end no-print"><a class="small" href="{{ route('statements.show', ['type' => 'agent', 'id' => $r['party']->id]) }}">{{ __('Statement') }}</a></td>
+                    <td class="small" dir="ltr">@foreach ($r['currencies'] as $code => $amount)<span class="rp-cur">{{ $code }} {{ money($amount) }}</span>@endforeach</td>
+                    <td class="text-end" data-v="{{ (float) $r['base'] }}"><span class="rp-bal {{ Num::isPositive($r['base']) ? 'is-pos' : 'is-neg' }}"><span class="rp-bal-bar"><span style="width: {{ $w }}%"></span></span><strong dir="ltr">{{ money($r['base']) }}</strong></span></td>
+                    <td class="text-end no-print"><a class="btn btn-sm btn-outline-soft" href="{{ route('statements.show', ['type' => 'agent', 'id' => $r['party']->id]) }}"><x-icon name="file-lines" class="me-1" />{{ __('Statement') }}</a></td>
                 </tr>
             @empty
                 <tr><td colspan="6" class="text-center text-muted py-4">{{ __('Nothing here yet') }}</td></tr>

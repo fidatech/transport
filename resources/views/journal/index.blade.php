@@ -6,7 +6,7 @@
 @endphp
 
 @section('content')
-<x-page-header :title="__('Roznamcha')" icon="book" :subtitle="($branch?->name ?? '').' · '.__('The general ledger: every entry of every transaction.')">
+<x-page-header :title="__('Journal (Roznamcha)')" icon="book" :subtitle="($branch?->name ?? '').' · '.__('The general ledger: every entry of every transaction.')">
     <a class="btn btn-outline-soft" href="{{ request()->fullUrlWithQuery(['print' => 1]) }}" target="_blank" rel="noopener"><x-icon name="print" class="me-1" /> {{ __('Print') }}</a>
 </x-page-header>
 

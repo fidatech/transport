@@ -1,7 +1,7 @@
-@extends(request()->boolean('print') ? 'layouts.print' : 'layouts.app', ['title' => __('Warehouse Stock')])
+@extends(request()->boolean('print') ? 'layouts.print' : 'layouts.app', ['title' => __('Stock on Hand')])
 
 @section('content')
-<x-page-header :title="__('Warehouse Stock')" icon="boxes-stacked" :subtitle="__('Goods in the warehouses now, customer by customer.')">
+<x-page-header :title="__('Stock on Hand')" icon="boxes-stacked" :subtitle="__('Goods in the warehouses now, customer by customer.')">
     @can('grn.manage')<a class="btn btn-primary" href="{{ route('grns.create') }}"><x-icon name="file-export" class="me-1" /> {{ __('New GRN') }}</a>@endcan
 </x-page-header>
 

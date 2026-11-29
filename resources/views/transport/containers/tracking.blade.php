@@ -1,9 +1,9 @@
-@extends('layouts.app', ['title' => __('Tracking Board')])
+@extends('layouts.app', ['title' => __('Shipment Tracking')])
 
 @php use App\Models\Container; @endphp
 
 @section('content')
-<x-page-header :title="__('Tracking Board')" icon="table-columns" :subtitle="__('Every container that is not completed, by where it is.')">
+<x-page-header :title="__('Shipment Tracking')" icon="table-columns" :subtitle="__('Every container that is not completed, by where it is.')">
     <a class="btn btn-outline-soft" href="{{ route('containers.index') }}"><x-icon name="list" class="me-1" /> {{ __('All Containers') }}</a>
 </x-page-header>
 

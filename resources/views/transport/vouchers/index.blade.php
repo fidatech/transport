@@ -1,10 +1,10 @@
-@extends(request()->boolean('print') ? 'layouts.print' : 'layouts.app', ['title' => __($kind === 'receipt' ? 'Receipts (money in)' : 'Payments (money out)')])
+@extends(request()->boolean('print') ? 'layouts.print' : 'layouts.app', ['title' => __($kind === 'receipt' ? 'Receipt Vouchers' : 'Payment Vouchers')])
 
 @php use App\Models\Voucher; @endphp
 
 @section('content')
-<x-page-header :title="__($kind === 'receipt' ? 'Receipts (money in)' : 'Payments (money out)')" :icon="$kind === 'receipt' ? 'arrow-down' : 'arrow-up'" :subtitle="$kind === 'receipt' ? __('Money in: written as credit on the account of who paid.') : __('Money out: written as debit on the account of who was paid.')">
-    <a class="btn btn-outline-soft" href="{{ route('vouchers.index', ['kind' => $kind === 'receipt' ? 'payment' : 'receipt']) }}">{{ __($kind === 'receipt' ? 'Payments (money out)' : 'Receipts (money in)') }}</a>
+<x-page-header :title="__($kind === 'receipt' ? 'Receipt Vouchers' : 'Payment Vouchers')" :icon="$kind === 'receipt' ? 'arrow-down' : 'arrow-up'" :subtitle="$kind === 'receipt' ? __('Money in: written as credit on the account of who paid.') : __('Money out: written as debit on the account of who was paid.')">
+    <a class="btn btn-outline-soft" href="{{ route('vouchers.index', ['kind' => $kind === 'receipt' ? 'payment' : 'receipt']) }}">{{ __($kind === 'receipt' ? 'Payment Vouchers' : 'Receipt Vouchers') }}</a>
     @if ($canManage)
         <a class="btn {{ $kind === 'receipt' ? 'btn-success' : 'btn-danger' }}" href="{{ route('vouchers.create', ['kind' => $kind]) }}"><x-icon name="plus" class="me-1" /> {{ __($kind === 'receipt' ? 'New Receipt' : 'New Payment') }}</a>
     @endif

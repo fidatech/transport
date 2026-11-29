@@ -6,7 +6,7 @@
 @endphp
 
 @section('content')
-<x-page-header :title="__('Settings')" icon="gear" />
+<x-page-header :title="__('General Settings')" icon="gear" />
 
 <form method="POST" action="{{ route('settings.update') }}" enctype="multipart/form-data">
     @csrf

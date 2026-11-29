@@ -7,8 +7,8 @@
 
 return [
     ['label' => 'New Container', 'icon' => 'truck', 'tone' => 'primary', 'route' => 'containers.create', 'active' => 'containers.create', 'can' => 'containers.manage'],
-    ['label' => 'Receipt', 'icon' => 'arrow-down', 'tone' => 'success', 'route' => 'vouchers.create', 'params' => ['kind' => 'receipt'], 'active' => 'vouchers.create', 'can' => 'vouchers.manage'],
-    ['label' => 'Payment', 'icon' => 'arrow-up', 'tone' => 'danger', 'route' => 'vouchers.create', 'params' => ['kind' => 'payment'], 'active' => 'vouchers.create', 'can' => 'vouchers.manage'],
+    ['label' => 'Receipt Voucher', 'icon' => 'arrow-down', 'tone' => 'success', 'route' => 'vouchers.create', 'params' => ['kind' => 'receipt'], 'active' => 'vouchers.create', 'can' => 'vouchers.manage'],
+    ['label' => 'Payment Voucher', 'icon' => 'arrow-up', 'tone' => 'danger', 'route' => 'vouchers.create', 'params' => ['kind' => 'payment'], 'active' => 'vouchers.create', 'can' => 'vouchers.manage'],
     ['label' => 'Container Expense', 'icon' => 'receipt', 'tone' => 'warning', 'route' => 'container-costs.create', 'active' => 'container-costs.create', 'can' => 'container_costs.manage'],
-    ['label' => 'GRN', 'icon' => 'file-export', 'tone' => 'purple', 'route' => 'grns.create', 'active' => 'grns.create', 'can' => 'grn.manage'],
+    ['label' => 'New GRN', 'icon' => 'file-export', 'tone' => 'purple', 'route' => 'grns.create', 'active' => 'grns.create', 'can' => 'grn.manage'],
 ];

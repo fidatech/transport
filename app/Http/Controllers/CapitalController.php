@@ -20,7 +20,7 @@ class CapitalController extends PaperController
 
     protected string $permission = 'capital';
 
-    protected string $title = 'Capital and Guarantee';
+    protected string $title = 'Capital Transactions';
 
     protected string $singular = 'Capital entry';
 

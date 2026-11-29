@@ -19,7 +19,7 @@ class DistributionController extends PaperController
 
     protected string $permission = 'capital';
 
-    protected string $title = 'Profit paid to partners';
+    protected string $title = 'Profit Distribution';
 
     protected string $singular = 'Payment of profit';
 

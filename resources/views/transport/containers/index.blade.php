@@ -4,7 +4,7 @@
 
 @section('content')
 <x-page-header :title="__('Containers')" icon="truck" :subtitle="viewed_branch()?->name">
-    <a class="btn btn-outline-soft" href="{{ route('tracking.index') }}"><x-icon name="table-columns" class="me-1" /> {{ __('Tracking Board') }}</a>
+    <a class="btn btn-outline-soft" href="{{ route('tracking.index') }}"><x-icon name="table-columns" class="me-1" /> {{ __('Shipment Tracking') }}</a>
     @if ($canManage)
         <a class="btn btn-primary" href="{{ route('containers.create') }}"><x-icon name="plus" class="me-1" /> {{ __('New Container') }}</a>
     @endif
