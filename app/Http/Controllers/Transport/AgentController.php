@@ -63,7 +63,7 @@ class AgentController extends CrudController
             'Balance (USD)' => function (Agent $a) {
                 $b = Money::balance('agent', $a->id)['base'];
 
-                return Num::isZero($b) ? '—' : money(Num::abs($b), 'USD').' '.(Num::isNegative($b) ? __('we owe') : __('he owes'));
+                return balance_tone($b);
             },
         ];
     }

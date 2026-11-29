@@ -83,7 +83,7 @@ class CustomerController extends CrudController
             'Balance (USD)' => function (Customer $c) {
                 $b = Money::balance('customer', $c->id)['base'];
 
-                return \App\Support\Num::isZero($b) ? '—' : money($b, 'USD').' '.(\App\Support\Num::isPositive($b) ? __('owes') : __('in advance'));
+                return balance_tone($b);
             },
         ];
     }

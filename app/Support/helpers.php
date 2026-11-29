@@ -211,3 +211,23 @@ if (! function_exists('money_tone')) {
         return new \Illuminate\Support\HtmlString('<span class="'.$class.'" dir="ltr">'.e(money($value, $currency)).'</span>');
     }
 }
+
+if (! function_exists('balance_tone')) {
+    /**
+     * A customer's or agent's balance as on his statement, by colour: above zero he owes the company
+     * (red), below zero it is in his favour (green), zero is settled (grey). The words stay for screen
+     * readers and on hover.
+     */
+    function balance_tone(string|int|float|null $books, ?string $currency = 'USD'): \Illuminate\Support\HtmlString
+    {
+        $books = \App\Support\Num::money((string) ($books ?? 0));
+        if (\App\Support\Num::isZero($books)) {
+            return new \Illuminate\Support\HtmlString('<span class="amt-zero" dir="ltr">'.e(money('0', $currency)).'</span>');
+        }
+        $owes = \App\Support\Num::isPositive($books);
+        $word = $owes ? __('owes') : __('in his favour');
+
+        return new \Illuminate\Support\HtmlString('<span class="'.($owes ? 'amt-out' : 'amt-pos').'" dir="ltr" title="'.e($word).'">'
+            .e(money($books, $currency)).'</span><span class="visually-hidden"> '.e($word).'</span>');
+    }
+}

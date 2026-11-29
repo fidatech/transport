@@ -11,6 +11,10 @@
     <div>{{ fmt_date($from) }} – {{ fmt_date($to) }}</div>
 @endsection
 
+@php
+    // a balance on the books: above zero he owes (red, بنام), below zero it is in his favour (green, جمع)
+    $tone = fn ($v) => \App\Support\Num::isZero($v) ? 'amt-zero' : (\App\Support\Num::isPositive($v) ? 'amt-out' : 'amt-pos');
+@endphp
 @section('content')
 <x-page-header :title="__('Statement').' · '.$party->name" icon="file-lines" :crumbs="[[$back[0], $back[1]], [__('Statement')]]" :subtitle="__('Debit: charges and money paid to him. Credit: money received from him, and what he paid for us.')">
     <a class="btn btn-outline-soft" href="{{ request()->fullUrlWithQuery(['print' => 1]) }}" target="_blank" rel="noopener"><x-icon name="print" class="me-1" /> {{ __('Print') }}</a>
@@ -33,20 +37,20 @@
             <table class="table table-hover w-100 keep-table">
                 <thead><tr><th>{{ __('Date') }}</th><th>{{ __('No.') }}</th><th>{{ __('Details') }}</th><th class="text-end">{{ __('Debit') }}</th><th class="text-end">{{ __('Credit') }}</th><th class="text-end">{{ __('Balance') }}</th></tr></thead>
                 <tbody>
-                    <tr class="fw-semibold"><td colspan="5">{{ __('Balance before :date', ['date' => fmt_date($from)]) }}</td><td class="text-end text-nowrap" dir="ltr">{{ money($sheet['opening']) }}</td></tr>
+                    <tr class="fw-semibold"><td colspan="5">{{ __('Balance before :date', ['date' => fmt_date($from)]) }}</td><td class="text-end text-nowrap {{ $tone($sheet['opening']) }}" dir="ltr">{{ money($sheet['opening']) }}</td></tr>
                     @foreach ($sheet['rows'] as $row)
                         <tr>
                             <td class="text-nowrap">{{ fmt_date($row['line']->date) }}</td>
                             <td class="text-nowrap">{{ $row['line']->entry->number }}</td>
                             <td>{{ $row['line']->memo ?: $row['line']->entry->description }}</td>
-                            <td class="text-end text-nowrap" dir="ltr">{{ Num::isZero($row['line']->debit) ? '' : money($row['line']->debit) }}</td>
-                            <td class="text-end text-nowrap" dir="ltr">{{ Num::isZero($row['line']->credit) ? '' : money($row['line']->credit) }}</td>
-                            <td class="text-end text-nowrap" dir="ltr">{{ money($row['balance']) }}</td>
+                            <td class="text-end text-nowrap amt-out" dir="ltr">{{ Num::isZero($row['line']->debit) ? '' : money($row['line']->debit) }}</td>
+                            <td class="text-end text-nowrap amt-pos" dir="ltr">{{ Num::isZero($row['line']->credit) ? '' : money($row['line']->credit) }}</td>
+                            <td class="text-end text-nowrap {{ $tone($row['balance']) }}" dir="ltr">{{ money($row['balance']) }}</td>
                         </tr>
                     @endforeach
                 </tbody>
                 <tfoot>
-                    <tr class="fw-bold"><td colspan="3">{{ __('Total') }}</td><td class="text-end" dir="ltr">{{ money($sheet['debit']) }}</td><td class="text-end" dir="ltr">{{ money($sheet['credit']) }}</td><td class="text-end" dir="ltr">{{ money($sheet['closing'], $sheet['account']->currency->code) }}</td></tr>
+                    <tr class="fw-bold"><td colspan="3">{{ __('Total') }}</td><td class="text-end amt-out" dir="ltr">{{ money($sheet['debit']) }}</td><td class="text-end amt-pos" dir="ltr">{{ money($sheet['credit']) }}</td><td class="text-end {{ $tone($sheet['closing']) }}" dir="ltr">{{ money($sheet['closing'], $sheet['account']->currency->code) }}</td></tr>
                 </tfoot>
             </table>
             <p class="small text-muted mb-0">{{ Num::isPositive($sheet['closing']) ? __('A balance more than zero is owed to the company.') : (Num::isNegative($sheet['closing']) ? __('A balance less than zero is owed by the company.') : __('Nothing owed')) }}</p>
@@ -58,7 +62,7 @@
 
 <div class="card"><div class="card-body d-flex flex-wrap gap-4">
     <strong>{{ __('Balance today') }}</strong>
-    @foreach ($balance['rows'] as $row)<span dir="ltr">{{ $row['currency'] }} {{ money($row['balance']) }}</span>@endforeach
-    <span class="ms-auto">{{ __('All in USD') }}: <strong dir="ltr">{{ money($balance['base'], 'USD') }}</strong></span>
+    @foreach ($balance['rows'] as $row)<span class="{{ $tone($row['balance']) }}" dir="ltr">{{ $row['currency'] }} {{ money($row['balance']) }}</span>@endforeach
+    <span class="ms-auto">{{ __('All in USD') }}: <strong class="{{ $tone($balance['base']) }}" dir="ltr">{{ money($balance['base'], 'USD') }}</strong></span>
 </div></div>
 @endsection
