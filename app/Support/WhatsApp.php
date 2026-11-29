@@ -65,7 +65,7 @@ class WhatsApp
         $lines = [
             '🏦 *'.$company.'*',
             '',
-            ($receipt ? '➕ *د جمع مسج*' : '➖ *د بنام مسج*'),
+            ($receipt ? '🟢 *د جمع مسج*' : '🔴 *د بنام مسج*'),
             '👤 اکونټ: *'.($party?->name ?? '—').'*',
             '💵 مقدار: *'.number_format((float) $voucher->party_amount, 2).'* '.self::currency($code),
         ];
@@ -83,16 +83,29 @@ class WhatsApp
             ->sortBy(fn ($r) => $r['currency'] === $code ? 0 : 1)->values();
         $lines[] = '';
         if ($rows->isEmpty()) {
-            $lines[] = '✅ستاسو موجوده حساب ده *0* '.self::currency($code);
+            $lines[] = '⚪ ستاسو موجوده حساب صاف دی: *0* '.self::currency($code);
         }
         foreach ($rows as $i => $row) {
-            $owes = Num::isPositive($row['balance']);   // debit: the party owes the company
-            $amount = self::amount(Num::abs($row['balance']));
-            $lines[] = ($i === 0 ? '✅ستاسو موجوده حساب ده ' : '✅ ')
-                .'*'.($owes ? '-' : '').$amount.'* '.self::currency($row['currency']).' '.(Num::isZero($row['balance']) ? '' : ($owes ? 'بنام' : 'جمع'));
+            [$mark, $rest] = explode(' ', self::balanceLine($row['balance'], $row['currency']), 2);
+            $lines[] = $mark.' '.($i === 0 ? 'ستاسو موجوده حساب ده ' : '').$rest;
         }
 
         return rtrim(implode("\n", $lines));
+    }
+
+    /**
+     * One balance as the party reads it: above zero is in his favour, جمع, green; below zero he owes,
+     * بنام, red; zero is settled. The books keep it the other way round (what he owes is a debit).
+     */
+    public static function balanceLine(string $books, string $code): string
+    {
+        $his = Num::money(Num::sub('0', $books));             // his side: a debit on our books is less than zero
+        if (Num::isZero($his)) {
+            return '⚪ *0* '.self::currency($code).' صاف';
+        }
+        $positive = Num::isPositive($his);
+
+        return ($positive ? '🟢 ' : '🔴 ').'*'.($positive ? '' : '-').self::amount(Num::abs($his)).'* '.self::currency($code).' '.($positive ? 'جمع' : 'بنام');
     }
 
     public static function currency(string $code): string

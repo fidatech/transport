@@ -31,8 +31,8 @@
                             <td class="text-nowrap">{{ fmt_date($v->date) }}</td>
                             <td>{{ $v->partyLabel() }}@if ($v->person)<div class="small text-muted">{{ $v->person }}</div>@endif</td>
                             <td>{{ $v->moneyAccount->label() }}</td>
-                            <td class="text-end text-nowrap" dir="ltr">{{ money($v->amount, $v->currency->code) }}</td>
-                            <td class="text-end text-nowrap" dir="ltr">{{ money($v->party_amount, $v->partyCurrency->code) }}</td>
+                            <td class="text-end text-nowrap fw-semibold {{ $kind === 'receipt' ? 'amt-in' : 'amt-out' }}" dir="ltr">{{ money($v->amount, $v->currency->code) }}</td>
+                            <td class="text-end text-nowrap {{ $kind === 'receipt' ? 'amt-in' : 'amt-out' }}" dir="ltr">{{ money($v->party_amount, $v->partyCurrency->code) }}</td>
                             <td>{{ $v->container?->code }}</td>
                             <td>{{ $v->description }}</td>
                             <td class="text-end text-nowrap no-print"><div class="act-group">@unless ($v->isCancelled())<a class="btn-act act-whatsapp" href="{{ route('vouchers.whatsapp', ['kind' => $kind, 'id' => $v->id]) }}" target="_blank" rel="noopener" title="{{ __('Send on WhatsApp') }}" aria-label="{{ __('Send on WhatsApp') }} {{ $v->number }}"><x-icon name="whatsapp" /></a>@endunless<x-act kind="receipt" :href="route('vouchers.show', ['kind' => $kind, 'id' => $v->id])" /></div></td>

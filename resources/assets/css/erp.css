@@ -1262,3 +1262,9 @@ th.text-end .rp-sort { flex-direction: row-reverse; }
 .btn-whatsapp { --bs-btn-color: #fff; --bs-btn-bg: #128c4a; --bs-btn-border-color: #128c4a; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #0e7a40; --bs-btn-hover-border-color: #0e7a40; --bs-btn-active-bg: #0b6635; --bs-btn-active-border-color: #0b6635; --bs-btn-active-color: #fff; }
 .btn-act.act-whatsapp { display: inline-grid; place-items: center; background: rgba(18, 140, 74, .12); color: #0e7a40; }
 .btn-act.act-whatsapp:hover { background: #128c4a; color: #fff; }
+
+/* money in is blue, money out is red (both 4.5:1 on white, lighter on dark) */
+.amt-in { color: #1d4ed8 !important; }
+.amt-out { color: #c62828 !important; }
+[data-bs-theme="dark"] .amt-in { color: #7aa7ff !important; }
+[data-bs-theme="dark"] .amt-out { color: #ff8a80 !important; }

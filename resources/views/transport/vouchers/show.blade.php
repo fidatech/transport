@@ -31,7 +31,7 @@
     <table class="table table-bordered w-100 keep-table">
         <tbody>
             <tr><th style="width:34%">{{ $v->kind === 'receipt' ? __('Received from') : __('Paid to') }}</th><td><strong>{{ $party?->name }}</strong> <span class="text-muted">{{ $party?->code }}</span>@if ($party?->phone) · <span dir="ltr">{{ $party->phone }}</span>@endif</td></tr>
-            <tr><th>{{ __('Amount') }}</th><td class="fs-5 fw-bold" dir="ltr">{{ money($v->amount, $v->currency->code) }}</td></tr>
+            <tr><th>{{ __('Amount') }}</th><td class="fs-5 fw-bold {{ $v->kind === 'receipt' ? 'amt-in' : 'amt-out' }}" dir="ltr">{{ money($v->amount, $v->currency->code) }}</td></tr>
             @if ($v->currency_id !== $v->party_currency_id)
                 <tr><th>{{ __('Written on the account') }}</th><td dir="ltr">{{ money($v->party_amount, $v->partyCurrency->code) }} <span class="text-muted small">(1 USD = {{ rtrim(rtrim(number_format((float) $v->exchange_rate, 6), '0'), '.') }} {{ $v->currency->code }} · 1 USD = {{ rtrim(rtrim(number_format((float) $v->party_rate, 6), '0'), '.') }} {{ $v->partyCurrency->code }})</span></td></tr>
             @endif
@@ -42,7 +42,8 @@
             @if ($v->description)<tr><th>{{ __('Details') }}</th><td>{{ $v->description }}</td></tr>@endif
             <tr><th>{{ __('Balance after this') }}</th><td>
                 @forelse ($balance['rows'] as $row)
-                    <span class="me-3" dir="ltr">{{ $row['currency'] }} {{ money(Num::abs($row['balance'])) }}</span><span class="small text-muted">{{ Num::isPositive($row['balance']) ? __('owes') : __('in his favour') }}</span><br>
+                    @php $owes = Num::isPositive($row['balance']); @endphp
+                    <span class="fw-bold me-2 {{ Num::isZero($row['balance']) ? '' : ($owes ? 'text-danger' : 'text-success') }}" dir="ltr">{{ $row['currency'] }} {{ $owes ? '-' : '' }}{{ money(Num::abs($row['balance'])) }}</span><span class="badge {{ $owes ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success' }}">{{ $owes ? __('owes') : __('in his favour') }}</span><br>
                 @empty
                     {{ __('Nothing owed') }}
                 @endforelse

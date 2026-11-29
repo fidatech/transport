@@ -70,7 +70,12 @@ class DemoFillTest extends TestCase
         $this->assertStringContainsString('د جمع مسج', $text);
         $this->assertStringContainsString($receipt->party()->name, $text);
         $this->assertStringContainsString(number_format((float) $receipt->party_amount, 2), $text);
-        $this->assertStringContainsString('✅ستاسو موجوده حساب ده', $text);
+        $this->assertStringContainsString('ستاسو موجوده حساب ده', $text);
+        // above zero: in his favour, جمع, green; below zero: he owes, بنام, red
+        $this->assertSame('🔴 *-25,000* افغانی بنام', \App\Support\WhatsApp::balanceLine('25000', 'AFN'));
+        $this->assertSame('🟢 *4,300* ډالر جمع', \App\Support\WhatsApp::balanceLine('-4300', 'USD'));
+        $this->assertSame('🟢 *1,250.50* ډالر جمع', \App\Support\WhatsApp::balanceLine('-1250.50', 'USD'));
+        $this->assertSame('⚪ *0* ډالر صاف', \App\Support\WhatsApp::balanceLine('0', 'USD'));
         $payment = \App\Models\Voucher::where('kind', 'payment')->where('party_type', 'agent')->first();
         $text = rawurldecode(substr($u = $this->get('/vouchers/payment/'.$payment->id.'/whatsapp')->headers->get('Location'), strpos($u, '?text=') + 6));
         $this->assertStringContainsString('د بنام مسج', $text);
