@@ -19,7 +19,7 @@
 <title>{{ $title ?? __('Report') }} | {{ $company }}</title>
 <link rel="stylesheet" href="{{ asset_v($rtl ? 'css/app.rtl.css' : 'css/app.css') }}">
 <style>
-:root{--paper-accent:#1e3a5f;--paper-line:#e5e7eb;--paper-soft:#f6f7f9}
+:root{--paper-accent:#14212f;--paper-line:#e5e7eb;--paper-soft:#f6f7f9}
 body{margin:0;padding:18px;background:#eef0f3;color:#111827;font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .paper-bar{max-width:860px;margin:0 auto 12px;display:flex;gap:8px}
 .paper-bar button,.paper-bar a{font:inherit;font-weight:600;padding:9px 16px;border:1px solid var(--paper-accent);border-radius:8px;background:var(--paper-accent);color:#fff;text-decoration:none;cursor:pointer}

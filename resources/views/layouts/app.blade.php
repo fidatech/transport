@@ -3,7 +3,7 @@
 @include('layouts.print')
 @else
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ text_dir() }}" data-bs-theme="light" data-sidebar="navy" data-layout="vertical" data-primary="navy" data-width="fluid" data-icons="{{ asset_v('icons.svg') }}" data-home="{{ route('dashboard') }}" data-t-actions="{{ __('Actions') }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ text_dir() }}" data-bs-theme="light" data-sidebar="fida" data-layout="vertical" data-primary="navy" data-width="fluid" data-icons="{{ asset_v('icons.svg') }}" data-home="{{ route('dashboard') }}" data-t-actions="{{ __('Actions') }}">
 <head>
     @include('partials.head')
 </head>
