@@ -3,7 +3,7 @@
 @section('content')
 <div class="auth-card">
     <div class="ac-icon"><x-icon name="right-to-bracket" /></div>
-    <h2>{{ __('app.auth.welcome') }}</h2>
+    <h1>{{ __('app.auth.welcome') }}</h1>
     <p class="ac-sub">{{ __('app.auth.subtitle') }}</p>
 
     <form method="POST" action="{{ route('login.store') }}">

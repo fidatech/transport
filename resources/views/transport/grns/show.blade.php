@@ -24,7 +24,7 @@
             <div class="card-body">
                 <form method="POST" action="{{ route('grns.deliver', ['id' => $grn->id]) }}">
                     @csrf
-                    <table class="table w-100 keep-table">
+                    <table class="table w-100">
                         <thead><tr><th>{{ __('Container') }}</th><th>{{ __('Mark') }}</th><th>{{ __('Goods') }}</th><th class="text-end">{{ __('Allowed') }}</th><th class="text-end">{{ __('Handed over') }}</th><th class="text-end">{{ __('Left') }}</th>@if ($mayDeliver)<th style="width:130px">{{ __('Hand over now') }}</th>@endif</tr></thead>
                         <tbody>
                             @foreach ($grn->lines as $line)

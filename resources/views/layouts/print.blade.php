@@ -74,11 +74,11 @@ body{margin:0;padding:18px;background:#eef0f3;color:#111827;font-size:13px;-webk
 {{ \App\Support\Fonts::style() }}
 </head>
 <body>
-<div class="paper-bar">
+<nav class="paper-bar" aria-label="{{ __('Print') }}">
     <button type="button" onclick="window.print()">{{ __('Print') }}</button>
     <a href="{{ request()->fullUrlWithoutQuery(['print']) }}">{{ __('Back') }}</a>
-</div>
-<div class="paper">
+</nav>
+<main class="paper">
     <div class="paper-head">
         <div class="paper-brand">
             @if ($logo)
@@ -123,7 +123,7 @@ body{margin:0;padding:18px;background:#eef0f3;color:#111827;font-size:13px;-webk
             <span>{{ $company }}</span>
         </div>
     </div>
-</div>
+</main>
 @if (request()->boolean('pdf'))
 {{-- "PDF" opens the print window straight away: choose "Save as PDF" there --}}
 <script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>

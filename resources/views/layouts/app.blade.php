@@ -3,7 +3,7 @@
 @include('layouts.print')
 @else
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ text_dir() }}" data-bs-theme="light" data-sidebar="navy" data-layout="vertical" data-primary="navy" data-width="fluid" data-icons="{{ asset_v('icons.svg') }}" data-home="{{ route('dashboard') }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ text_dir() }}" data-bs-theme="light" data-sidebar="navy" data-layout="vertical" data-primary="navy" data-width="fluid" data-icons="{{ asset_v('icons.svg') }}" data-home="{{ route('dashboard') }}" data-t-actions="{{ __('Actions') }}">
 <head>
     @include('partials.head')
 </head>
@@ -35,7 +35,7 @@
 <div class="modal fade" id="searchModal" tabindex="-1" aria-label="{{ __('app.nav.search') }}" aria-hidden="true">
     <div class="modal-dialog modal-dialog-scrollable search-dialog">
         <div class="modal-content">
-            <div class="search-input"><x-icon name="magnifying-glass" /><input type="text" id="searchInput" placeholder="{{ __('Search containers, customers, GRNs, pages ...') }}" autocomplete="off" data-search-url="{{ route('search') }}"><kbd>Esc</kbd></div>
+            <div class="search-input"><x-icon name="magnifying-glass" /><input type="search" id="searchInput" aria-label="{{ __('Search') }}" placeholder="{{ __('Search containers, customers, GRNs, pages ...') }}" autocomplete="off" data-search-url="{{ route('search') }}"><kbd>Esc</kbd></div>
             <div class="modal-body p-2" id="searchResults"></div>
         </div>
     </div>

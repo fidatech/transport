@@ -859,7 +859,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td.dtr-control:before { back
 .auth-hero .brand-text, .auth-hero .brand-text small { color: #fff; }
 .ah-kicker { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 30px; background: rgba(255, 255, 255, .14); font-size: 12px; font-weight: 700; }
 .ah-kicker i { color: #fde047; }
-.auth-hero h1 { color: #fff; font-size: 34px; line-height: 1.2; font-weight: 800; margin: 18px 0 12px; max-width: 520px; letter-spacing: -.5px; }
+.auth-hero h1, .auth-hero .ah-title { color: #fff; font-size: 34px; line-height: 1.2; font-weight: 800; margin: 18px 0 12px; max-width: 520px; letter-spacing: -.5px; }
 .auth-hero p { color: rgba(255, 255, 255, .84); font-size: 15px; max-width: 480px; margin: 0; }
 .ah-preview { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); border-radius: 18px; padding: 16px; backdrop-filter: blur(6px); max-width: 560px; }
 .ahp-card { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 11px; }
@@ -875,7 +875,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td.dtr-control:before { back
 .auth-card { width: 100%; max-width: 420px; }
 .auth-card.is-boxed { background: var(--card); border-radius: 18px; padding: 38px 34px 30px; box-shadow: 0 20px 50px -20px rgba(18, 28, 45, .2); border: 1px solid var(--card-border); }
 .auth-card .ac-icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 20px; color: var(--primary); background: var(--primary-soft); margin-bottom: 18px; }
-.auth-card h2 { font-size: 25px; margin: 0 0 6px; letter-spacing: -.3px; }
+.auth-card h1, .auth-card h2 { font-size: 25px; margin: 0 0 6px; letter-spacing: -.3px; }
 .auth-card .ac-sub { color: var(--muted); margin-bottom: 26px; }
 .auth-field { position: relative; }
 .auth-field > i { position: absolute; inset-inline-start: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13.5px; }
@@ -1241,7 +1241,7 @@ div.dt-container .dt-layout-table > .dt-layout-cell, div.dt-container .dt-layout
     .page-header-actions .btn { --bs-btn-font-size: 12.5px; }
     .auth-main { padding: 70px 16px 30px; }
     .auth-tools { top: 14px; inset-inline-end: 14px; }
-    .auth-card h2 { font-size: 21px; }
+    .auth-card h1, .auth-card h2 { font-size: 21px; }
     .auth-centered { padding: 70px 14px 24px; }
     .status-page { padding: 70px 16px 30px; }
     .status-page h1 { font-size: 22px; }

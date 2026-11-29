@@ -891,11 +891,65 @@ if (td.tagName !== 'TD') return;
 td.setAttribute('data-label', heads[i] || '');
 td.classList.toggle('cell-primary', i === 0);
 td.classList.toggle('cell-actions', i === cells.length - 1 && !!$('.btn, .btn-act, .dropdown', td));
+if (i > 0 && !td._wrapped && !td.classList.contains('cell-actions')) {
+var parts = Array.prototype.filter.call(td.childNodes, function (n) { return n.nodeType === 1 || n.textContent.trim(); });
+if (parts.length > 1 || $('.ct-bar, .progress', td)) {
+var box = document.createElement('div');
+box.className = 'cell-v';
+while (td.firstChild) box.appendChild(td.firstChild);
+td.appendChild(box);
+}
+td._wrapped = true;
+}
 });
 });
 table.classList.add('table-cards');
 };
 var cardifyAll = function () { $$('.app-content table.table').forEach(ERP.cardify); };
+var uid = 0;
+ERP.a11y = function (root) {
+root = root || document;
+$$('label.form-label:not([for]), label.small:not([for])', root).forEach(function (label) {
+if (label.closest('.form-check') || $('input, select, textarea', label)) return;
+var box = label.parentElement;
+var fields = $$('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea', box).filter(function (f) { return !f.closest('label'); });
+if (fields.length !== 1) return;
+if (!fields[0].id) fields[0].id = 'fld-' + (++uid);
+label.setAttribute('for', fields[0].id);
+});
+$$('select, input:not([type=hidden]), textarea', root).forEach(function (f) {
+if (f.getAttribute('aria-label') || f.getAttribute('aria-labelledby') || f.getAttribute('title') || f.closest('label')) return;
+if (f.id && document.querySelector('label[for="' + f.id + '"]')) return;
+var name = f.getAttribute('placeholder') || (f.tagName === 'SELECT' && f.options.length ? f.options[0].text.trim() : '') || f.name;
+if (name) f.setAttribute('aria-label', name);
+});
+var act = document.documentElement.getAttribute('data-t-actions') || 'Actions';
+$$('table th', root).forEach(function (th) {
+if (th.textContent.trim() || $('input, button', th)) return;
+var s = document.createElement('span');
+s.className = 'visually-hidden';
+s.textContent = act;
+th.appendChild(s);
+});
+$$('a.btn, button.btn', root).forEach(function (b) {
+if (b.textContent.trim() || b.getAttribute('aria-label')) return;
+if (b.getAttribute('title')) b.setAttribute('aria-label', b.getAttribute('title'));
+});
+$$('.ct-steps, .table-scroll', root).forEach(function (box) {
+if (box.scrollWidth > box.clientWidth + 2 && !box.hasAttribute('tabindex')) {
+box.setAttribute('tabindex', '0');
+if (box.tagName === 'DIV' && !box.getAttribute('role')) box.setAttribute('role', 'region');
+if (!box.getAttribute('aria-label')) {
+var h = box.closest('.card') && $('.card-title, h2, h3', box.closest('.card'));
+box.setAttribute('aria-label', h ? h.textContent.trim() : act);
+}
+}
+});
+$$('.ct-steps', root).forEach(function (ol) {
+var now = $('li.now', ol);
+if (now && ol.scrollWidth > ol.clientWidth) ol.scrollLeft = now.offsetLeft - (ol.clientWidth - now.offsetWidth) / 2;
+});
+};
 ERP.fitTable = function (table) {
 if (table._fit) return;
 table._fit = true;
@@ -1157,6 +1211,7 @@ setsAll(document);
 goodsAll(document);
 fitAll();
 cardifyAll();
+ERP.a11y();
 var active = $('#sidebarMenu .menu-sublink.active, #sidebarMenu .menu-item.active > .menu-link');
 var scroller = $('#sidebarScroll');
 if (active && scroller) scroller.scrollTop = Math.max(0, active.getBoundingClientRect().top - scroller.clientHeight / 2);

@@ -34,7 +34,7 @@
             <x-icon name="triangle-exclamation" class="me-1" /> {{ __(':name owes :amount.', ['name' => $customer->name, 'amount' => money($owes['base'], 'USD')]) }}
             @foreach ($owes['rows'] as $row) <span class="ms-2" dir="ltr">{{ $row['currency'] }} {{ money($row['balance']) }}</span>@endforeach
             @if ($limit > 0 && $owesUsd > $limit) · {{ __('More than his credit limit of :limit.', ['limit' => money($limit, 'USD')]) }}@endif
-            @can('vouchers.manage')<a class="ms-2" href="{{ route('vouchers.create', ['kind' => 'receipt', 'party_type' => 'customer', 'party_id' => $customer->id]) }}">{{ __('Take a receipt') }}</a>@endcan
+            @can('vouchers.manage')<a class="ms-2 text-decoration-underline" href="{{ route('vouchers.create', ['kind' => 'receipt', 'party_type' => 'customer', 'party_id' => $customer->id]) }}">{{ __('Take a receipt') }}</a>@endcan
         </div>
     @endif
 
@@ -49,7 +49,7 @@
             <input type="hidden" name="warehouse_id" value="{{ $warehouseId }}">
             <div class="card-body">
                 <h2 class="h6">{{ __('Goods to release') }} · {{ $warehouses->firstWhere('id', $warehouseId)?->name }}</h2>
-                <table class="table w-100 keep-table">
+                <table class="table w-100">
                     <thead><tr><th>{{ __('Container') }}</th><th>{{ __('Mark') }}</th><th>{{ __('Goods') }}</th><th class="text-end">{{ __('In stock') }}</th><th class="text-end">{{ __('Free') }}</th><th class="text-end">{{ __('Days stored') }}</th><th class="text-end">{{ __('Rent (USD)') }}</th><th style="width:130px">{{ __('Cartons to release') }}</th></tr></thead>
                     <tbody>
                         @foreach ($items->where('warehouse_id', $warehouseId) as $item)

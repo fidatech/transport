@@ -128,7 +128,7 @@
     <div class="card-body">
         @if ($c->items->isNotEmpty())
             <div class="table-responsive">
-                <table class="table table-hover w-100 keep-table">
+                <table class="table table-hover w-100">
                     <thead><tr><th>{{ __('Customer') }}</th><th>{{ __('Mark') }}</th><th>{{ __('Goods') }}</th><th class="text-end">{{ __('Cartons') }}</th><th class="text-end">{{ __('Pieces') }}</th><th class="text-end">CBM</th><th class="text-end">kg</th><th>{{ __('Charged') }}</th><th class="text-end">{{ __('Total') }}</th><th class="text-end">USD</th><th class="text-end no-print"></th></tr></thead>
                     <tbody>
                         @foreach ($c->items as $item)
@@ -174,12 +174,12 @@
                     <div class="col-6 col-md-4"><label class="form-label small mb-1" for="g-desc">{{ __('Goods') }} <span class="text-danger">*</span></label><input class="form-control" id="g-desc" name="description" value="{{ $iv('description') }}" required maxlength="255" placeholder="{{ __('Shoes, clothes, spare parts ...') }}"></div>
                     <div class="col-6 col-md-2"><label class="form-label small mb-1" for="g-hs">{{ __('HS code') }}</label><input class="form-control" id="g-hs" name="hs_code" value="{{ $iv('hs_code') }}" dir="ltr" maxlength="20"></div>
 
-                    <div class="col-4 col-md-2"><label class="form-label small mb-1" for="g-cartons">{{ __('Cartons') }} <span class="text-danger">*</span></label><input type="number" min="0" class="form-control" id="g-cartons" name="cartons" value="{{ $iv('cartons', 0) }}" required></div>
-                    <div class="col-4 col-md-2"><label class="form-label small mb-1" for="g-pieces">{{ __('Pieces') }}</label><input type="number" min="0" class="form-control" id="g-pieces" name="pieces" value="{{ $iv('pieces', 0) }}"></div>
-                    <div class="col-4 col-md-2"><label class="form-label small mb-1" for="g-cbm">CBM</label><input inputmode="decimal" class="form-control" id="g-cbm" name="cbm" value="{{ $iv('cbm', 0) }}" dir="ltr"></div>
-                    <div class="col-4 col-md-2"><label class="form-label small mb-1" for="g-kg">{{ __('Weight (kg)') }}</label><input inputmode="decimal" class="form-control" id="g-kg" name="weight" value="{{ $iv('weight', 0) }}" dir="ltr"></div>
-                    <div class="col-4 col-md-2"><label class="form-label small mb-1" for="g-value">{{ __('Goods value (USD)') }}</label><input inputmode="decimal" class="form-control" id="g-value" name="goods_value" value="{{ $iv('goods_value', 0) }}" dir="ltr"></div>
-                    <div class="col-4 col-md-2"><label class="form-label small mb-1" for="g-basis">{{ __('Charge') }}</label>
+                    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="g-cartons">{{ __('Cartons') }} <span class="text-danger">*</span></label><input type="number" min="0" class="form-control" id="g-cartons" name="cartons" value="{{ $iv('cartons', 0) }}" required></div>
+                    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="g-pieces">{{ __('Pieces') }}</label><input type="number" min="0" class="form-control" id="g-pieces" name="pieces" value="{{ $iv('pieces', 0) }}"></div>
+                    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="g-cbm">CBM</label><input inputmode="decimal" class="form-control" id="g-cbm" name="cbm" value="{{ $iv('cbm', 0) }}" dir="ltr"></div>
+                    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="g-kg">{{ __('Weight (kg)') }}</label><input inputmode="decimal" class="form-control" id="g-kg" name="weight" value="{{ $iv('weight', 0) }}" dir="ltr"></div>
+                    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="g-value">{{ __('Goods value (USD)') }}</label><input inputmode="decimal" class="form-control" id="g-value" name="goods_value" value="{{ $iv('goods_value', 0) }}" dir="ltr"></div>
+                    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="g-basis">{{ __('Charge') }}</label>
                         <select class="form-select" id="g-basis" name="basis" data-plain>@foreach (ContainerItem::BASES as $k => $t)<option value="{{ $k }}" @selected($iv('basis', 'cbm') === $k)>{{ __($t) }}</option>@endforeach</select></div>
 
                     <div class="col-6 col-md-2"><label class="form-label small mb-1" for="g-rate">{{ __('Rate') }} <span class="text-danger">*</span></label><input inputmode="decimal" class="form-control" id="g-rate" name="rate" value="{{ $iv('rate', setting('default_cbm_rate', '0')) }}" required dir="ltr"></div>
@@ -211,7 +211,7 @@
     <div class="card mb-3">
         <div class="card-header"><h2 class="h5 card-title mb-0">{{ __('Customers in this container') }}</h2></div>
         <div class="card-body">
-            <table class="table table-hover w-100 keep-table">
+            <table class="table table-hover w-100">
                 <thead><tr><th>{{ __('Customer') }}</th><th class="text-end">{{ __('Cartons') }}</th><th class="text-end">CBM</th><th class="text-end">{{ __('Freight (USD)') }}</th><th class="text-end">{{ __('Whole balance (USD)') }}</th><th class="text-end no-print"></th></tr></thead>
                 <tbody>
                     @foreach ($byCustomer as $row)
@@ -240,7 +240,7 @@
         @if ($c->expenses->isEmpty())
             <p class="text-muted mb-0">{{ __('No expenses yet: customs, transport, agent allowance, port charges ...') }}</p>
         @else
-            <table class="table table-hover w-100 keep-table">
+            <table class="table table-hover w-100">
                 <thead><tr><th>{{ __('No.') }}</th><th>{{ __('Date') }}</th><th>{{ __('Expense') }}</th><th>{{ __('Paid by') }}</th><th>{{ __('Details') }}</th><th class="text-end">{{ __('Amount') }}</th><th class="text-end">USD</th><th class="no-print"></th></tr></thead>
                 <tbody>
                     @foreach ($c->expenses as $x)

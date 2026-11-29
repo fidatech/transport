@@ -9,7 +9,7 @@
         <a href="{{ url('/') }}" class="brand-link"><x-brand-logo :size="36" inverse /><span class="brand-text">{{ config('app.name') }}</span></a>
         <div>
             <span class="ah-kicker"><x-icon name="landmark" /> {{ __('app.auth.hero_kicker') }}</span>
-            <h1>{{ __('app.auth.hero_title') }}</h1>
+            <p class="ah-title">{{ __('app.auth.hero_title') }}</p>
             <p>{{ __('app.auth.hero_text') }}</p>
         </div>
         <div></div>

@@ -101,7 +101,7 @@
         @if ($manage && $free->isNotEmpty())
             <form method="POST" action="{{ route('admin.sellers.assign') }}" class="d-flex gap-2 no-print">@csrf<input type="hidden" name="seller_id" value="{{ $seller->id }}">
                 <select class="form-select form-select-sm" name="tenant_id" required data-plain aria-label="{{ __('Company') }}"><option value="">{{ __('Add a company…') }}</option>@foreach ($free as $tenant)<option value="{{ $tenant->id }}">{{ $tenant->name }}</option>@endforeach</select>
-                <button class="btn btn-sm btn-primary" type="submit"><x-icon name="plus" /></button></form>
+                <button class="btn btn-sm btn-primary" type="submit" aria-label="{{ __('Add') }}" title="{{ __('Add') }}"><x-icon name="plus" /></button></form>
         @endif
     </div>
     <div class="card-body">

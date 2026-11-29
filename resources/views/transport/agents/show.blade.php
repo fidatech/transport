@@ -9,7 +9,7 @@
         <a class="btn btn-danger" href="{{ route('vouchers.create', ['kind' => 'payment', 'party_type' => 'agent', 'party_id' => $agent->id]) }}"><x-icon name="arrow-up" class="me-1" /> {{ __('Pay the agent') }}</a>
         <a class="btn btn-outline-success" href="{{ route('vouchers.create', ['kind' => 'receipt', 'party_type' => 'agent', 'party_id' => $agent->id]) }}"><x-icon name="arrow-down" class="me-1" /> {{ __('Receipt') }}</a>
     @endcan
-    @can('agents.manage')<a class="btn btn-outline-soft" href="{{ route('agents.edit', ['id' => $agent->id]) }}"><x-icon name="pen" /></a>@endcan
+    @can('agents.manage')<a class="btn btn-outline-soft" href="{{ route('agents.edit', ['id' => $agent->id]) }}" title="{{ __('Edit') }}" aria-label="{{ __('Edit') }}"><x-icon name="pen" /></a>@endcan
 </x-page-header>
 
 <div class="row g-3 mb-3">

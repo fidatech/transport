@@ -10,7 +10,7 @@
         <a class="btn btn-outline-danger" href="{{ route('vouchers.create', ['kind' => 'payment', 'party_type' => 'customer', 'party_id' => $customer->id]) }}"><x-icon name="arrow-up" class="me-1" /> {{ __('Payment') }}</a>
     @endcan
     @can('grn.manage')<a class="btn btn-primary" href="{{ route('grns.create', ['customer' => $customer->id]) }}"><x-icon name="file-export" class="me-1" /> {{ __('GRN') }}</a>@endcan
-    @can('customers.manage')<a class="btn btn-outline-soft" href="{{ route('customers.edit', ['id' => $customer->id]) }}"><x-icon name="pen" /></a>@endcan
+    @can('customers.manage')<a class="btn btn-outline-soft" href="{{ route('customers.edit', ['id' => $customer->id]) }}" title="{{ __('Edit') }}" aria-label="{{ __('Edit') }}"><x-icon name="pen" /></a>@endcan
 </x-page-header>
 
 <div class="row g-3 mb-3">
@@ -45,7 +45,7 @@
     <div class="card mb-3">
         <div class="card-header"><h2 class="h5 card-title mb-0">{{ __('His goods in the warehouses') }}</h2></div>
         <div class="card-body">
-            <table class="table table-hover w-100 keep-table">
+            <table class="table table-hover w-100">
                 <thead><tr><th>{{ __('Warehouse') }}</th><th>{{ __('Container') }}</th><th>{{ __('Goods') }}</th><th class="text-end">{{ __('Cartons') }}</th><th class="text-end">{{ __('Handed over') }}</th><th class="text-end">{{ __('In stock') }}</th></tr></thead>
                 <tbody>@foreach ($inStock as $i)<tr><td>{{ $i->warehouse->name }}</td><td><a href="{{ route('containers.show', ['id' => $i->container_id]) }}">{{ $i->container->code }}</a></td><td>{{ $i->description }}</td><td class="text-end">{{ number_format($i->cartons) }}</td><td class="text-end">{{ number_format($i->cartons_delivered) }}</td><td class="text-end fw-semibold">{{ number_format($i->inStock()) }}</td></tr>@endforeach</tbody>
             </table>
@@ -59,7 +59,7 @@
         @if ($items->isEmpty())
             <p class="text-muted mb-0">{{ __('Nothing yet') }}</p>
         @else
-            <table class="table table-hover w-100 keep-table">
+            <table class="table table-hover w-100">
                 <thead><tr><th>{{ __('Container') }}</th><th>{{ __('Status') }}</th><th>{{ __('Goods') }}</th><th class="text-end">{{ __('Cartons') }}</th><th class="text-end">CBM</th><th class="text-end">kg</th><th class="text-end">{{ __('Charged') }}</th><th class="text-end">USD</th></tr></thead>
                 <tbody>
                     @foreach ($items as $i)
