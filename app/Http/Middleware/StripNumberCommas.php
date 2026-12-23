@@ -25,7 +25,8 @@ class StripNumberCommas
 
     public function handle(Request $request, Closure $next): Response
     {
-        $request->replace($this->clean($request->all()));
+        // the typed input only: uploaded files stay files (copied into the input, a file field is refused as a collision)
+        $request->replace($this->clean($request->input()));
 
         return $next($request);
     }

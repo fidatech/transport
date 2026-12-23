@@ -20,7 +20,7 @@ class ConvertShamsiDates
         $fields = (array) $request->input('_shamsi', []);
 
         if ($fields) {
-            $data = $request->all();
+            $data = $request->input();   // not the uploaded files: they stay files
             foreach ($fields as $field) {
                 $value = data_get($data, $field);
                 if (is_string($value) && trim($value) !== '') {
